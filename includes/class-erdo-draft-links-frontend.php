@@ -387,6 +387,16 @@ class Erdo_Draft_Links_Frontend {
 		$this->active_link    = $cookie_data['link'];
 		self::$previewed_id   = $active_post_id;
 
+		// Script optimisers can hold back every script until the visitor moves
+		// the mouse, and keep combined copies of what a draft loads. Reviewers
+		// should see the review bar right away, so they are skipped here.
+		foreach ( array( 'LITESPEED_NO_OPTM', 'DONOTROCKETOPTIMIZE', 'DONOTMINIFY' ) as $constant ) {
+			if ( ! defined( $constant ) ) {
+				// phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.VariableConstantNameFound -- names defined by the caching plugins.
+				define( $constant, true );
+			}
+		}
+
 		// This response shows draft content via a temporary preview cookie and
 		// may include feedback status that changes over time. Prevent caching
 		// plugins, CDNs, and browsers from storing it — otherwise a revoked

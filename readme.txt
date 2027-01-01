@@ -229,6 +229,7 @@ Text suggestions, unpublished changes and a lot of polish. Also a security fix: 
 * Links to private child pages, to posts with a custom status (editorial workflow plugins) and to posts with a non-Latin slug now open and show the review bar.
 * Posts with a WordPress post password no longer ask for it on top of the link.
 * A link to a post in the trash shows a clear page instead of the theme's "not found" page.
+* The review bar shows up right away on sites that delay scripts (LiteSpeed Cache, WP Rocket, Autoptimize).
 * Opening your own link while logged in no longer counts as a view.
 * Reviewers who leave their email only with a later reply are told when you answer.
 * Email subjects show the post title as typed, without "Private:" or HTML codes.

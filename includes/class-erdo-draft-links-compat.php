@@ -32,6 +32,7 @@ class Erdo_Draft_Links_Compat {
 		$loader->add_filter( 'rocket_cache_reject_cookies', $this, 'reject_cookie' );
 		$loader->add_filter( 'sgo_bypass_cookies', $this, 'reject_cookie' );
 		$loader->add_filter( 'Yoast\WP\SEO\allowlist_permalink_vars', $this, 'allow_query_vars' );
+		$loader->add_filter( 'autoptimize_filter_noptimize', $this, 'let_reviewer_through' );
 		$loader->add_filter( 'woocommerce_coming_soon_exclude', $this, 'let_reviewer_through' );
 		$loader->add_filter( 'elementor/maintenance_mode/is_login_page', $this, 'let_reviewer_through' );
 		$loader->add_action( 'template_redirect', $this, 'pass_client_preview_gate', 0 );
