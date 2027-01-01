@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://ps.w.org/erdo-draft-links/assets/banner-1544x500.png?rev=2.1.0" alt="Erdo Draft Links" width="100%">
+  <img src="https://ps.w.org/erdo-draft-links/assets/banner-1544x500.png?rev=2.2.0" alt="Erdo Draft Links" width="100%">
 </p>
 
 <h1 align="center">Erdo Draft Links</h1>
@@ -34,11 +34,11 @@ Built for freelancers and agencies who share drafts with clients, and for teams 
 
 | Share for review panel | What your client sees |
 |---|---|
-| ![Share for review panel in the block editor](https://ps.w.org/erdo-draft-links/assets/screenshot-1.png?rev=2.1.0) | ![Suggesting new text right on the page](https://ps.w.org/erdo-draft-links/assets/screenshot-2.png?rev=2.1.0) |
+| ![Share for review panel in the block editor](https://ps.w.org/erdo-draft-links/assets/screenshot-1.png?rev=2.2.0) | ![Suggesting new text right on the page](https://ps.w.org/erdo-draft-links/assets/screenshot-2.png?rev=2.2.0) |
 
 | Client feedback in the editor | Share unpublished changes |
 |---|---|
-| ![Client feedback sidebar in the editor](https://ps.w.org/erdo-draft-links/assets/screenshot-3.png?rev=2.1.0) | ![Sharing the unpublished changes of a live page](https://ps.w.org/erdo-draft-links/assets/screenshot-6.png?rev=2.1.0) |
+| ![Client feedback sidebar in the editor](https://ps.w.org/erdo-draft-links/assets/screenshot-3.png?rev=2.2.0) | ![Sharing the unpublished changes of a live page](https://ps.w.org/erdo-draft-links/assets/screenshot-6.png?rev=2.2.0) |
 
 ## How it works
 
@@ -67,10 +67,11 @@ Built for freelancers and agencies who share drafts with clients, and for teams 
 - **Email the link** from the editor with an optional reminder; change or turn off a link any time
 - **Several links per post**, each with its own label, expiry, review decision and feedback
 - **Client feedback** sidebar: reply in place, mark as resolved, team-only notes, browser and screen size, "edited since approved"
+- **Go to the block** a comment is about, or copy it into WordPress' own **block notes** (WP 6.9+)
 - **Draft Links** menu with a searchable **Links** table and a **Feedback** inbox
 - **Review** column in Posts/Pages lists and a **Client feedback** dashboard widget
 - Email notifications: first open, new feedback, approval or change request, request for a new link, and a reminder a day before an unapproved link expires
-- Several comments arrive as one email; Slack/webhook notifications; CSV export
+- Several comments arrive as one email; Slack/webhook notifications with a **test button**; optional **Monday summary**; CSV export
 - Optionally turn links off when the post is published, or close the review once approved
 - Classic Editor meta box and **WP-CLI**
 
