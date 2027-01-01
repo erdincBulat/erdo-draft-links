@@ -4,7 +4,7 @@ Tags:              client approval, share draft, draft preview, feedback, no log
 Requires at least: 6.6
 Tested up to:      7.2
 Requires PHP:      8.0
-Stable tag:        2.1.0
+Stable tag:        2.2.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -49,11 +49,13 @@ WordPress' own preview only works for logged-in users, so the usual workarounds 
 * **Change a link after sending it** (expiry, password, open limit) or turn it off and on again. The address stays the same.
 * **Several links per post**, each with its own label, expiry, review decision and feedback.
 * **Client feedback** sidebar: every comment, note, suggestion and decision, with the browser and screen size it came from. Reply in place, mark as resolved, add **team notes** reviewers never see.
+* **Go to the block** a comment is about, or copy the comment into WordPress' own **block notes** for your team (WP 6.9+).
 * **Review status at a glance**: approved, changes requested, or "edited since approved" when you change the post after a sign-off.
 * **Draft Links** menu with a searchable **Links** table (copy, extend, turn off) and a **Feedback** inbox with inline replies.
 * A **Review** column in your Posts and Pages lists and a **Client feedback** dashboard widget.
 * **Email notifications** to the link's creator and the post's author: first open, new feedback, approval or change request, a request for a new link, and a reminder a day before an unapproved link expires. Choose which ones on the Settings page and add extra recipients.
-* Several comments in a row arrive as **one email**. Send notifications to **Slack** or any webhook too.
+* Several comments in a row arrive as **one email**. Send notifications to **Slack** or any webhook too, and check both with a **test message**.
+* Optional **Monday summary**: what is waiting for you, what is waiting for your reviewers and what was approved.
 * **Export** feedback and approvals as CSV for your project files.
 * Optionally turn links off automatically when the post is published, or close the review once it is approved.
 * Classic Editor support with a meta box.
@@ -190,6 +192,24 @@ Links are tied to the secret keys in `wp-config.php`. If you change them, existi
 
 == Changelog ==
 
+= 2.2.0 =
+Keep track of open reviews, and make sure your emails arrive.
+
+**New**
+
+* **Weekly summary** (off by default): a Monday email with what is waiting for you, what is waiting for your reviewers and what was approved. Everyone only gets their own posts and links.
+* **Send a test** email or webhook message from the Settings page, so you know your site can deliver them.
+* **Go to block**: jump from a comment to the block it is about.
+* **Add to block notes**: copy a client's comment into WordPress' own notes, next to the block (WordPress 6.9+).
+
+**Improved**
+
+* Emails to reviewers come from your site's name instead of "WordPress". A name set by your SMTP plugin still wins.
+
+**Fixed**
+
+* Turkish sites saw most of the plugin in English: an incomplete language pack from WordPress.org replaced the complete translation that ships with the plugin. Packs are now completed with the plugin's own translation.
+
 = 2.1.0 =
 Text suggestions, unpublished changes and a lot of polish. Also a security fix: updating is recommended for everyone.
 
@@ -302,6 +322,9 @@ Erdo Draft Links is now a client review and approval tool.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.2.0 =
+New: optional weekly summary, test messages for email and Slack, and client comments next to the block they are about. Existing links keep working.
 
 = 2.1.0 =
 Security fix: a link could open a second draft that had the same slug. New: share unpublished changes, text suggestions, emailed links and much more. Existing links keep working.

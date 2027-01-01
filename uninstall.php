@@ -33,6 +33,8 @@ function erdo_draft_links_uninstall_site(): void {
 	delete_option( 'erdo_draft_link_last_cleanup' );
 	delete_option( 'erdo_draft_link_migrating' );
 	delete_option( 'erdo_draft_link_flush_rules' );
+	delete_option( 'erdo_draft_link_last_summary' );
+	delete_metadata( 'user', 0, 'erdo_draft_links_rating_answered', '', true );
 	delete_post_meta_by_key( '_erdo_dl_review' );
 	delete_post_meta_by_key( '_erdo_dl_changes_note' );
 	delete_transient( 'erdo_draft_link_ai_status' );

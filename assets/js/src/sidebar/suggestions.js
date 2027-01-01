@@ -30,14 +30,14 @@ function diff( from, to ) {
 	return { start, end: from.length - end, text: to.slice( start, to.length - end ) };
 }
 
-function textAttributes( name ) {
+export function textAttributes( name ) {
 	const type = getBlockType( name );
 	return Object.entries( ( type && type.attributes ) || {} )
 		.filter( ( [ , def ] ) => 'rich-text' === def.type || [ 'rich-text', 'html' ].includes( def.source ) )
 		.map( ( [ key ] ) => key );
 }
 
-function flatten( blocks ) {
+export function flatten( blocks ) {
 	return blocks.reduce( ( all, block ) => all.concat( block, flatten( block.innerBlocks || [] ) ), [] );
 }
 

@@ -702,3 +702,15 @@ a.erdo-dl-muted:focus {
 .erdo-dl-error {
 	color: #a00;
 }
+
+.erdo-dl-fb__device .components-button.is-link {
+	font-size: inherit;
+}
+
+.erdo-dl-test__result {
+	margin-left: 8px;
+}
+
+.erdo-dl-test__result.is-error {
+	color: #b32d2e;
+}
