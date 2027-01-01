@@ -39,6 +39,9 @@ class Erdo_Draft_Links_Site_Editor {
 
 	public function register_module(): void {
 		wp_register_script_module( self::MODULE, plugins_url( 'assets/js/entity.js', ERDO_DRAFT_LINKS_PLUGIN_FILE ), array(), ERDO_DRAFT_LINKS_VERSION );
+		if ( function_exists( 'wp_set_script_module_translations' ) ) {
+			wp_set_script_module_translations( self::MODULE, 'erdo-draft-links', ERDO_DRAFT_LINKS_PLUGIN_DIR . 'languages' );
+		}
 	}
 
 	/**
