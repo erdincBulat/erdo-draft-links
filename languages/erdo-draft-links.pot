@@ -1,287 +1,286 @@
-# Copyright (C) 2026 Erdinc Bulat
+# Copyright (C) 2027 Erdinc Bulat
 # This file is distributed under the GPL v2 or later.
 msgid ""
 msgstr ""
-"Project-Id-Version: Erdo Draft Links – Share Drafts for Client Review & Approval 2.0.0\n"
-"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/erdo-draft-links\n"
-"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
-"Language-Team: LANGUAGE <LL@li.org>\n"
-"MIME-Version: 1.0\n"
-"Content-Type: text/plain; charset=UTF-8\n"
 "Content-Transfer-Encoding: 8bit\n"
-"POT-Creation-Date: 2026-11-04T08:21:12+00:00\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Language-Team: LANGUAGE <LL@li.org>\n"
+"Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
+"MIME-Version: 1.0\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
-"X-Generator: WP-CLI 2.12.0\n"
+"POT-Creation-Date: 2027-01-01T09:02:34+00:00\n"
+"Project-Id-Version: Erdo Draft Links – Share Drafts for Client Review & Approval 2.0.1\n"
+"Report-Msgid-Bugs-To: https://wordpress.org/support/plugin/erdo-draft-links\n"
 "X-Domain: erdo-draft-links\n"
+"X-Generator: WP-CLI 3.0.1\n"
 
 #. Plugin Name of the plugin
-#: erdo-draft-links.php
+#: erdo-draft-links.php:5
 msgid "Erdo Draft Links – Share Drafts for Client Review & Approval"
 msgstr ""
 
 #. Plugin URI of the plugin
-#: erdo-draft-links.php
+#: erdo-draft-links.php:7
 msgid "https://wordpress.org/plugins/erdo-draft-links/"
 msgstr ""
 
 #. Description of the plugin
-#: erdo-draft-links.php
+#: erdo-draft-links.php:9
 msgid "Share drafts with clients through secure, expiring links — no login needed. Collect comments, notes pinned to the page and approve/request-changes decisions."
 msgstr ""
 
 #. Author of the plugin
-#: erdo-draft-links.php
+#: erdo-draft-links.php:19
 msgid "Erdinc Bulat"
 msgstr ""
 
 #. Author URI of the plugin
-#: erdo-draft-links.php
+#: erdo-draft-links.php:21
 msgid "https://erdincbulat.com"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:27
+#: includes/class-erdo-draft-links-abilities.php:30
 msgid "Draft review links"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:28
+#: includes/class-erdo-draft-links-abilities.php:31
 msgid "Share unpublished posts with clients through private review links, and read their feedback and approvals."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:37
+#: includes/class-erdo-draft-links-abilities.php:40
 msgid "ID of the post or page."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:42
+#: includes/class-erdo-draft-links-abilities.php:45
 msgid "Create a review link"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:43
+#: includes/class-erdo-draft-links-abilities.php:46
 msgid "Creates a private link that lets someone without a WordPress account view this post (even a draft) and leave feedback. Returns the shareable URL."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:53
+#: includes/class-erdo-draft-links-abilities.php:56
 msgid "Who the link is for, e.g. \"Client A\"."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:58
+#: includes/class-erdo-draft-links-abilities.php:61
 msgid "How long the link works. Defaults to the site setting."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:63
+#: includes/class-erdo-draft-links-abilities.php:66
 msgid "Stop working after this many opens (0 = no limit)."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:85
+#: includes/class-erdo-draft-links-abilities.php:88
 msgid "List review links"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:86
+#: includes/class-erdo-draft-links-abilities.php:89
 msgid "Lists the review links of a post that still work, with their URL, expiry, open count and review decision, plus the post’s overall review status and number of open comments."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:94
+#: includes/class-erdo-draft-links-abilities.php:97
 msgid "Turn off a review link"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:95
+#: includes/class-erdo-draft-links-abilities.php:98
 msgid "Turns off one review link of a post immediately. Whoever has it can no longer open the post. This cannot be undone; create a new link instead."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:105
+#: includes/class-erdo-draft-links-abilities.php:108
 msgid "ID of the link, from list-links."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:119
+#: includes/class-erdo-draft-links-abilities.php:122
 msgid "List review feedback"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:120
+#: includes/class-erdo-draft-links-abilities.php:123
 msgid "Lists what reviewers left on a post through its review links: comments, notes pinned to page elements, approvals and change requests, each with replies and an open/resolved status. Reviewer email addresses are not included."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:128
+#: includes/class-erdo-draft-links-abilities.php:131
 msgid "Get review status"
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:129
+#: includes/class-erdo-draft-links-abilities.php:132
 msgid "Returns the latest review decision for a post (approved or changes requested), who made it and when, and whether the post was edited after that decision."
 msgstr ""
 
-#: includes/class-erdo-draft-links-abilities.php:201
+#: includes/class-erdo-draft-links-abilities.php:207
 msgid "The request failed."
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:43
+#: includes/class-erdo-draft-links-admin-list.php:46
 #: includes/class-erdo-draft-links-feedback-list.php:55
 msgid "Post"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:44
+#: includes/class-erdo-draft-links-admin-list.php:47
 msgid "Link"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:45
+#: includes/class-erdo-draft-links-admin-list.php:48
 #: includes/class-erdo-draft-links-feedback-list.php:56
 msgid "Status"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:46
+#: includes/class-erdo-draft-links-admin-list.php:49
 msgid "Opened"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:47
-#: includes/class-erdo-draft-links-frontend.php:465
-#: includes/class-erdo-draft-links-post-list.php:45
-#: includes/class-erdo-draft-links-post-list.php:50
+#: includes/class-erdo-draft-links-admin-list.php:50
+#: includes/class-erdo-draft-links-frontend.php:556
+#: includes/class-erdo-draft-links-post-list.php:63
+#: includes/class-erdo-draft-links-post-list.php:68
 msgid "Review"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:48
+#: includes/class-erdo-draft-links-admin-list.php:51
 msgid "Open comments"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:49
+#: includes/class-erdo-draft-links-admin-list.php:52
 msgid "Created"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:67
-#: includes/class-erdo-draft-links-admin-list.php:163
+#: includes/class-erdo-draft-links-admin-list.php:70
+#: includes/class-erdo-draft-links-admin-list.php:166
 msgid "Turn off"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:68
-#: includes/class-erdo-draft-links-admin-list.php:170
+#: includes/class-erdo-draft-links-admin-list.php:71
+#: includes/class-erdo-draft-links-admin-list.php:173
 #: includes/class-erdo-draft-links-feedback-list.php:69
 #: includes/class-erdo-draft-links-feedback-list.php:247
 msgid "Delete"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:74
+#: includes/class-erdo-draft-links-admin-list.php:82
 #: includes/class-erdo-draft-links-feedback-list.php:99
 msgid "All"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:75
-#: includes/class-erdo-draft-links-admin-list.php:212
-#: includes/class-erdo-draft-links-admin-list.php:214
+#: includes/class-erdo-draft-links-admin-list.php:83
+#: includes/class-erdo-draft-links-admin-list.php:215
+#: includes/class-erdo-draft-links-admin-list.php:217
 msgid "Active"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:76
-#: includes/class-erdo-draft-links-admin-list.php:206
+#: includes/class-erdo-draft-links-admin-list.php:84
+#: includes/class-erdo-draft-links-admin-list.php:209
 msgid "Expired"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:77
-#: includes/class-erdo-draft-links-admin-list.php:203
+#: includes/class-erdo-draft-links-admin-list.php:85
+#: includes/class-erdo-draft-links-admin-list.php:206
 msgid "Turned off"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:103
+#: includes/class-erdo-draft-links-admin-list.php:106
 msgid "No share links yet. Open a draft and use “Create share link” in the Share for review panel."
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:110
+#: includes/class-erdo-draft-links-admin-list.php:113
 msgid "Select link"
 msgstr ""
 
 #. translators: %d: post ID number
-#: includes/class-erdo-draft-links-admin-list.php:132
+#: includes/class-erdo-draft-links-admin-list.php:135
 #: includes/class-erdo-draft-links-feedback-list.php:256
 #, php-format
 msgid "(Post #%d — deleted)"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:136
-#: includes/class-erdo-draft-links-dashboard.php:57
+#: includes/class-erdo-draft-links-admin-list.php:139
+#: includes/class-erdo-draft-links-dashboard.php:59
 #: includes/class-erdo-draft-links-feedback-list.php:127
 #: includes/class-erdo-draft-links-feedback-list.php:261
+#: includes/class-erdo-draft-links-notifications.php:214
 msgid "(no title)"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:152
+#: includes/class-erdo-draft-links-admin-list.php:155
 #: includes/class-erdo-draft-links-admin.php:503
-#: includes/class-erdo-draft-links-post-list.php:111
+#: includes/class-erdo-draft-links-post-list.php:133
 msgid "Copied!"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:153
+#: includes/class-erdo-draft-links-admin-list.php:156
 msgid "Copy link"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:155
-#: includes/class-erdo-draft-links-db.php:685
+#: includes/class-erdo-draft-links-admin-list.php:158
+#: includes/class-erdo-draft-links-db.php:847
 #: includes/class-erdo-draft-links-feedback-list.php:96
 #: includes/class-erdo-draft-links-feedback-list.php:283
 msgid "Open"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:155
+#: includes/class-erdo-draft-links-admin-list.php:158
 msgid "(opens in a new tab)"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:158
+#: includes/class-erdo-draft-links-admin-list.php:161
 msgid "Expire in 7 days"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:162
+#: includes/class-erdo-draft-links-admin-list.php:165
 #: assets/js/build/sidebar.js:5
 msgid "Turn off this link? Anyone who has it will no longer be able to open the draft."
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:169
+#: includes/class-erdo-draft-links-admin-list.php:172
 msgid "Delete this link? Its feedback stays on the post."
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:179
+#: includes/class-erdo-draft-links-admin-list.php:182
 #: includes/class-erdo-draft-links-admin.php:357
 #: includes/class-erdo-draft-links-admin.php:507
 #: includes/class-erdo-draft-links-feedback-list.php:130
-#: includes/class-erdo-draft-links-notifications.php:207
+#: includes/class-erdo-draft-links-notifications.php:218
 #: assets/js/build/sidebar.js:4
 msgid "Untitled link"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:183
+#: includes/class-erdo-draft-links-admin-list.php:186
 #: templates/status.php:115
 msgid "Password"
 msgstr ""
 
 #. translators: %d: maximum number of opens
-#: includes/class-erdo-draft-links-admin-list.php:187
+#: includes/class-erdo-draft-links-admin-list.php:190
 #, php-format
 msgid "Opens %d time"
 msgid_plural "Opens %d times"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-erdo-draft-links-admin-list.php:209
+#: includes/class-erdo-draft-links-admin-list.php:212
 msgid "Open limit reached"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:212
+#: includes/class-erdo-draft-links-admin-list.php:215
 #: assets/js/build/sidebar.js:2
 msgid "No expiry"
 msgstr ""
 
-#. translators: %s: human-readable time, e.g. "2 days"
-#: includes/class-erdo-draft-links-admin-list.php:228
+#: includes/class-erdo-draft-links-admin-list.php:231
 #, php-format
 msgid "Expired %s ago"
 msgstr ""
 
-#. translators: %s: human-readable time, e.g. "3 days"
-#: includes/class-erdo-draft-links-admin-list.php:230
+#: includes/class-erdo-draft-links-admin-list.php:233
 #, php-format
 msgid "Expires in %s"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:241
+#: includes/class-erdo-draft-links-admin-list.php:244
 msgid "Not yet"
 msgstr ""
 
 #. translators: %s: number of times opened
-#: includes/class-erdo-draft-links-admin-list.php:244
+#: includes/class-erdo-draft-links-admin-list.php:247
 #, php-format
 msgid "%s time"
 msgid_plural "%s times"
@@ -289,54 +288,54 @@ msgstr[0] ""
 msgstr[1] ""
 
 #. translators: %s: human-readable time, e.g. "2 hours"
-#: includes/class-erdo-draft-links-admin-list.php:247
+#: includes/class-erdo-draft-links-admin-list.php:250
 #, php-format
 msgid "Last %s ago"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:258
-#: includes/class-erdo-draft-links-post-list.php:67
+#: includes/class-erdo-draft-links-admin-list.php:261
+#: includes/class-erdo-draft-links-post-list.php:87
 msgid "Approved, then edited"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:259
+#: includes/class-erdo-draft-links-admin-list.php:262
 #: includes/class-erdo-draft-links-feedback-list.php:162
-#: includes/class-erdo-draft-links-frontend.php:489
-#: includes/class-erdo-draft-links-post-list.php:68
+#: includes/class-erdo-draft-links-frontend.php:580
+#: includes/class-erdo-draft-links-post-list.php:88
 #: assets/js/build/sidebar.js:12
 msgid "Approved"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:262
+#: includes/class-erdo-draft-links-admin-list.php:265
 #: includes/class-erdo-draft-links-feedback-list.php:163
-#: includes/class-erdo-draft-links-post-list.php:70
+#: includes/class-erdo-draft-links-post-list.php:90
 #: assets/js/build/sidebar.js:12
 msgid "Changes requested"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:265
+#: includes/class-erdo-draft-links-admin-list.php:268
 msgid "Waiting"
 msgstr ""
 
 #. translators: %s: reviewer name
 #. translators: %s: user display name
-#: includes/class-erdo-draft-links-admin-list.php:270
-#: includes/class-erdo-draft-links-admin-list.php:296
+#: includes/class-erdo-draft-links-admin-list.php:273
+#: includes/class-erdo-draft-links-admin-list.php:299
 #, php-format
 msgid "by %s"
 msgstr ""
 
-#: includes/class-erdo-draft-links-admin-list.php:280
+#: includes/class-erdo-draft-links-admin-list.php:283
 msgid "None"
 msgstr ""
 
 #. translators: %d: number of open comments
 #. translators: %d: number of open feedback items
-#: includes/class-erdo-draft-links-admin-list.php:287
+#: includes/class-erdo-draft-links-admin-list.php:290
 #: includes/class-erdo-draft-links-admin-pages.php:68
-#: includes/class-erdo-draft-links-post-list.php:79
+#: includes/class-erdo-draft-links-post-list.php:99
 #: assets/js/build/sidebar.js:10
-#, php-format,js-format
+#, js-format,php-format
 msgid "%d open comment"
 msgid_plural "%d open comments"
 msgstr[0] ""
@@ -464,7 +463,7 @@ msgid "Last run: %1$s (%2$d removed)."
 msgstr ""
 
 #: includes/class-erdo-draft-links-admin-pages.php:430
-#: includes/class-erdo-draft-links-frontend.php:475
+#: includes/class-erdo-draft-links-frontend.php:566
 msgid "Change"
 msgstr ""
 
@@ -608,9 +607,9 @@ msgid "Views: %d"
 msgstr ""
 
 #: includes/class-erdo-draft-links-admin.php:512
-#: includes/class-erdo-draft-links-frontend.php:506
-#: includes/class-erdo-draft-links-review.php:94
-#: includes/class-erdo-draft-links-visitor-api.php:199
+#: includes/class-erdo-draft-links-frontend.php:597
+#: includes/class-erdo-draft-links-review.php:95
+#: includes/class-erdo-draft-links-visitor-api.php:193
 msgid "An error occurred. Please try again."
 msgstr ""
 
@@ -657,34 +656,34 @@ msgstr ""
 msgid "No open feedback. When a client comments on a shared draft, it shows up here."
 msgstr ""
 
-#: includes/class-erdo-draft-links-dashboard.php:56
+#: includes/class-erdo-draft-links-dashboard.php:58
 msgctxt "feedback on a post"
 msgid "on"
 msgstr ""
 
 #. translators: %s: human-readable time, e.g. "2 hours"
-#: includes/class-erdo-draft-links-dashboard.php:59
+#: includes/class-erdo-draft-links-dashboard.php:61
 #: includes/class-erdo-draft-links-feedback-list.php:297
 #, php-format
 msgid "%s ago"
 msgstr ""
 
 #. translators: %d: number of open feedback items
-#: includes/class-erdo-draft-links-dashboard.php:69
+#: includes/class-erdo-draft-links-dashboard.php:71
 #, php-format
 msgid "View %d open item"
 msgid_plural "View all %d open items"
 msgstr[0] ""
 msgstr[1] ""
 
-#: includes/class-erdo-draft-links-db.php:588
+#: includes/class-erdo-draft-links-db.php:740
 msgid "Anonymous"
 msgstr ""
 
-#: includes/class-erdo-draft-links-db.php:682
+#: includes/class-erdo-draft-links-db.php:844
 #: includes/class-erdo-draft-links-feedback-list.php:97
 #: includes/class-erdo-draft-links-feedback-list.php:282
-#: includes/class-erdo-draft-links-frontend.php:487
+#: includes/class-erdo-draft-links-frontend.php:578
 msgid "Resolved"
 msgstr ""
 
@@ -750,18 +749,18 @@ msgid "Comment"
 msgstr ""
 
 #: includes/class-erdo-draft-links-feedback-list.php:161
-#: includes/class-erdo-draft-links-frontend.php:461
+#: includes/class-erdo-draft-links-frontend.php:552
 #: assets/js/build/sidebar.js:12
 msgid "Note on page"
 msgstr ""
 
 #: includes/class-erdo-draft-links-feedback-list.php:195
-#: includes/class-erdo-draft-links-frontend.php:488
+#: includes/class-erdo-draft-links-frontend.php:579
 msgid "Team"
 msgstr ""
 
 #: includes/class-erdo-draft-links-feedback-list.php:206
-#: includes/class-erdo-draft-links-frontend.php:470
+#: includes/class-erdo-draft-links-frontend.php:561
 #: assets/js/build/sidebar.js:12
 msgid "Reply"
 msgstr ""
@@ -781,7 +780,7 @@ msgid "The reviewer sees your reply next time they open the draft."
 msgstr ""
 
 #: includes/class-erdo-draft-links-feedback-list.php:213
-#: includes/class-erdo-draft-links-frontend.php:471
+#: includes/class-erdo-draft-links-frontend.php:562
 #: assets/js/build/sidebar.js:12
 msgid "Send reply"
 msgstr ""
@@ -800,194 +799,194 @@ msgstr ""
 msgid "All feedback on this post"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:184
+#: includes/class-erdo-draft-links-frontend.php:212
 msgid "The form expired. Please try again."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:192
+#: includes/class-erdo-draft-links-frontend.php:220
 msgid "Too many attempts. Please wait a few minutes and try again."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:201
+#: includes/class-erdo-draft-links-frontend.php:229
 msgid "That password is not correct."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:277
+#: includes/class-erdo-draft-links-frontend.php:300
 msgid "Private draft preview. Open this link in your browser to view it."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:454
+#: includes/class-erdo-draft-links-frontend.php:545
 msgid "Draft preview"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:455
+#: includes/class-erdo-draft-links-frontend.php:546
 msgid "What’s new since your last review"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:456
+#: includes/class-erdo-draft-links-frontend.php:547
 msgid "Preview"
 msgstr ""
 
 #. translators: %s: relative time, e.g. "in 3 days"
-#: includes/class-erdo-draft-links-frontend.php:458
+#: includes/class-erdo-draft-links-frontend.php:549
 #, php-format
 msgid "Link expires %s"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:459
+#: includes/class-erdo-draft-links-frontend.php:550
 msgid "Review toolbar"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:460
+#: includes/class-erdo-draft-links-frontend.php:551
 msgid "Comments"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:462
+#: includes/class-erdo-draft-links-frontend.php:553
 msgid "Approve"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:463
-#: includes/class-erdo-draft-links-frontend.php:494
+#: includes/class-erdo-draft-links-frontend.php:554
+#: includes/class-erdo-draft-links-frontend.php:585
 msgid "Request changes"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:464
+#: includes/class-erdo-draft-links-frontend.php:555
 msgid "Hide toolbar"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:466
+#: includes/class-erdo-draft-links-frontend.php:557
 msgid "Close"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:467
+#: includes/class-erdo-draft-links-frontend.php:558
 #: assets/js/build/sidebar.js:12
 msgid "Cancel"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:468
-#: includes/class-erdo-draft-links-frontend.php:535
+#: includes/class-erdo-draft-links-frontend.php:559
+#: includes/class-erdo-draft-links-frontend.php:626
 msgid "Send"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:469
+#: includes/class-erdo-draft-links-frontend.php:560
 msgid "Sending…"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:472
-#: includes/class-erdo-draft-links-frontend.php:528
+#: includes/class-erdo-draft-links-frontend.php:563
+#: includes/class-erdo-draft-links-frontend.php:619
 msgid "Your name"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:473
+#: includes/class-erdo-draft-links-frontend.php:564
 msgid "Email (optional)"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:474
+#: includes/class-erdo-draft-links-frontend.php:565
 msgid "Only used to let you know when someone replies."
 msgstr ""
 
 #. translators: %s: reviewer name
-#: includes/class-erdo-draft-links-frontend.php:477
+#: includes/class-erdo-draft-links-frontend.php:568
 #, php-format
 msgid "Commenting as %s"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:478
-#: includes/class-erdo-draft-links-frontend.php:532
+#: includes/class-erdo-draft-links-frontend.php:569
+#: includes/class-erdo-draft-links-frontend.php:623
 msgid "Your comment"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:479
+#: includes/class-erdo-draft-links-frontend.php:570
 msgid "What do you think?"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:480
+#: includes/class-erdo-draft-links-frontend.php:571
 msgid "What should change here?"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:481
+#: includes/class-erdo-draft-links-frontend.php:572
 msgid "Click the part of the page you want to comment on. Press Esc to cancel."
 msgstr ""
 
 #. translators: %d: note number
-#: includes/class-erdo-draft-links-frontend.php:483
+#: includes/class-erdo-draft-links-frontend.php:574
 #, php-format
 msgid "Note %d"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:484
+#: includes/class-erdo-draft-links-frontend.php:575
 msgid "Show on page"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:485
+#: includes/class-erdo-draft-links-frontend.php:576
 msgid "This part of the page has changed since the note was left."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:486
+#: includes/class-erdo-draft-links-frontend.php:577
 msgid "No comments yet. Write one below, or use “Note on page” to point at something specific."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:490
+#: includes/class-erdo-draft-links-frontend.php:581
 msgid "Requested changes"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:491
+#: includes/class-erdo-draft-links-frontend.php:582
 msgid "Approve this draft?"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:492
+#: includes/class-erdo-draft-links-frontend.php:583
 msgid "The author will be told it is good to go."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:493
+#: includes/class-erdo-draft-links-frontend.php:584
 msgid "Message (optional)"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:495
+#: includes/class-erdo-draft-links-frontend.php:586
 msgid "Tell the author what should change. Your comments and notes stay attached."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:496
+#: includes/class-erdo-draft-links-frontend.php:587
 msgid "What should change?"
 msgstr ""
 
 #. translators: %s: reviewer name
-#: includes/class-erdo-draft-links-frontend.php:498
+#: includes/class-erdo-draft-links-frontend.php:589
 #, php-format
 msgid "Approved by %s"
 msgstr ""
 
 #. translators: %s: reviewer name
-#: includes/class-erdo-draft-links-frontend.php:500
+#: includes/class-erdo-draft-links-frontend.php:591
 #, php-format
 msgid "Changes requested by %s"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:501
+#: includes/class-erdo-draft-links-frontend.php:592
 msgid "Updated since the last review"
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:502
+#: includes/class-erdo-draft-links-frontend.php:593
 msgid "Thanks! The author has been told you approved it."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:503
+#: includes/class-erdo-draft-links-frontend.php:594
 msgid "Thanks! The author has your change requests."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:504
+#: includes/class-erdo-draft-links-frontend.php:595
 msgid "Comment sent."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:505
+#: includes/class-erdo-draft-links-frontend.php:596
 msgid "Note added."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:507
+#: includes/class-erdo-draft-links-frontend.php:598
 msgid "Could not load the conversation."
 msgstr ""
 
-#: includes/class-erdo-draft-links-frontend.php:524
+#: includes/class-erdo-draft-links-frontend.php:615
 msgid "Thanks! Your feedback has been sent."
 msgstr ""
 
@@ -1023,25 +1022,21 @@ msgid ""
 "Manage feedback: %4$s"
 msgstr ""
 
-#. translators: %s: post title
 #: includes/class-erdo-draft-links-notifications.php:60
 #, php-format
 msgid "Draft approved: %s"
 msgstr ""
 
-#. translators: %s: post title
 #: includes/class-erdo-draft-links-notifications.php:62
 #, php-format
 msgid "Changes requested: %s"
 msgstr ""
 
-#. translators: 1: reviewer name, 2: post title
 #: includes/class-erdo-draft-links-notifications.php:66
 #, php-format
 msgid "%1$s approved the draft \"%2$s\"."
 msgstr ""
 
-#. translators: 1: reviewer name, 2: post title
 #: includes/class-erdo-draft-links-notifications.php:68
 #, php-format
 msgid "%1$s requested changes to the draft \"%2$s\"."
@@ -1095,7 +1090,7 @@ msgid "Draft link expires soon: %s"
 msgstr ""
 
 #. translators: 1: name of the person who replied, 2: post title, 3: reply text
-#: includes/class-erdo-draft-links-notifications.php:148
+#: includes/class-erdo-draft-links-notifications.php:149
 #, php-format
 msgid ""
 "%1$s replied to your feedback on \"%2$s\":\n"
@@ -1104,26 +1099,26 @@ msgid ""
 msgstr ""
 
 #. translators: %s: the reviewer's draft link
-#: includes/class-erdo-draft-links-notifications.php:155
+#: includes/class-erdo-draft-links-notifications.php:156
 #, php-format
 msgid "See the conversation: %s"
 msgstr ""
 
 #. translators: %s: post title
-#: includes/class-erdo-draft-links-notifications.php:161
+#: includes/class-erdo-draft-links-notifications.php:162
 #, php-format
 msgid "New reply about \"%s\""
 msgstr ""
 
-#: includes/class-erdo-draft-links-post-list.php:85
+#: includes/class-erdo-draft-links-post-list.php:105
 msgid "Shared, waiting"
 msgstr ""
 
-#: includes/class-erdo-draft-links-post-list.php:86
+#: includes/class-erdo-draft-links-post-list.php:106
 msgid "Not shared"
 msgstr ""
 
-#: includes/class-erdo-draft-links-post-list.php:112
+#: includes/class-erdo-draft-links-post-list.php:134
 #: assets/js/build/sidebar.js:11
 msgid "Copy share link"
 msgstr ""
@@ -1183,17 +1178,17 @@ msgstr ""
 msgid "Comments, notes and decisions left on shared drafts."
 msgstr ""
 
-#: includes/class-erdo-draft-links-review.php:90
-#: includes/class-erdo-draft-links-visitor-api.php:242
+#: includes/class-erdo-draft-links-review.php:89
+#: includes/class-erdo-draft-links-visitor-api.php:244
 msgid "Your preview session has ended. Open the draft link again."
 msgstr ""
 
-#: includes/class-erdo-draft-links-review.php:102
-#: includes/class-erdo-draft-links-visitor-api.php:158
+#: includes/class-erdo-draft-links-review.php:103
+#: includes/class-erdo-draft-links-visitor-api.php:154
 msgid "Please enter your name."
 msgstr ""
 
-#: includes/class-erdo-draft-links-review.php:105
+#: includes/class-erdo-draft-links-review.php:106
 msgid "Please describe the changes you would like."
 msgstr ""
 
@@ -1370,71 +1365,79 @@ msgstr ""
 msgid "Untick to keep the data if you plan to reinstall."
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:51
+#: includes/class-erdo-draft-links-status-page.php:52
 msgid "This link has expired"
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:52
+#: includes/class-erdo-draft-links-status-page.php:53
 msgid "The draft you were invited to review is no longer available through this link. Ask the person who shared it for a new one."
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:57
+#: includes/class-erdo-draft-links-status-page.php:58
 msgid "This link was turned off"
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:58
+#: includes/class-erdo-draft-links-status-page.php:59
 msgid "The person who shared this draft has turned the link off. If you still need access, ask them for a new link."
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:63
+#: includes/class-erdo-draft-links-status-page.php:64
 msgid "This link has been used up"
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:64
+#: includes/class-erdo-draft-links-status-page.php:65
 msgid "This link could only be opened a limited number of times, and that limit has been reached. Ask the person who shared it for a new link."
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:69
-msgid "This draft is password protected"
-msgstr ""
-
 #: includes/class-erdo-draft-links-status-page.php:70
-msgid "Enter the password you were given together with the link."
+msgid "This draft is no longer available"
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:75
-msgid "Request sent"
+#: includes/class-erdo-draft-links-status-page.php:71
+msgid "The page this link leads to has been removed. Ask the person who shared it if you still need to see it."
 msgstr ""
 
 #: includes/class-erdo-draft-links-status-page.php:76
-msgid "We let the person who shared this draft know that you need a new link."
+msgid "This draft is password protected"
 msgstr ""
 
-#: includes/class-erdo-draft-links-status-page.php:81
-msgid "This link doesn’t work"
+#: includes/class-erdo-draft-links-status-page.php:77
+msgid "Enter the password you were given together with the link."
 msgstr ""
 
 #: includes/class-erdo-draft-links-status-page.php:82
+msgid "Request sent"
+msgstr ""
+
+#: includes/class-erdo-draft-links-status-page.php:83
+msgid "We let the person who shared this draft know that you need a new link."
+msgstr ""
+
+#: includes/class-erdo-draft-links-status-page.php:88
+msgid "This link doesn’t work"
+msgstr ""
+
+#: includes/class-erdo-draft-links-status-page.php:89
 msgid "The link may be incomplete. Check that you copied the whole address, or ask the person who shared it to send it again."
 msgstr ""
 
-#: includes/class-erdo-draft-links-visitor-api.php:161
-msgid "Please write a message."
-msgstr ""
-
-#: includes/class-erdo-draft-links-visitor-api.php:167
+#: includes/class-erdo-draft-links-throttle.php:29
 msgid "You have sent a lot of feedback in a short time. Please wait a few minutes."
 msgstr ""
 
-#: includes/class-erdo-draft-links-visitor-api.php:175
+#: includes/class-erdo-draft-links-visitor-api.php:157
+msgid "Please write a message."
+msgstr ""
+
+#: includes/class-erdo-draft-links-visitor-api.php:169
 msgid "This conversation no longer exists."
 msgstr ""
 
-#: includes/class-erdo-draft-links-visitor-api.php:188
+#: includes/class-erdo-draft-links-visitor-api.php:182
 msgid "Pick a spot on the page for your note."
 msgstr ""
 
-#: includes/class-erdo-draft-links-visitor-api.php:246
+#: includes/class-erdo-draft-links-visitor-api.php:251
 msgid "This page has been open for a long time. Reload it and try again."
 msgstr ""
 

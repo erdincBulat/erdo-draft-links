@@ -333,6 +333,9 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 		$this->items   = $this->db->get_feedback_paginated( $this->get_pagenum(), $per_page, $query );
 		$this->replies = $this->db->get_replies( wp_list_pluck( $this->items, 'id' ) );
 
+		_prime_post_caches( array_map( 'intval', wp_list_pluck( $this->items, 'post_id' ) ), false, false );
+		$this->db->prime_links( wp_list_pluck( $this->items, 'link_id' ) );
+
 		foreach ( array_unique( array_map( 'intval', wp_list_pluck( $this->items, 'link_id' ) ) ) as $link_id ) {
 			$link                          = $link_id ? $this->db->get_link_by_id( $link_id ) : null;
 			$this->link_labels[ $link_id ] = $link ? (string) $link->label : '';

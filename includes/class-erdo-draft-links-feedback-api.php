@@ -180,6 +180,7 @@ class Erdo_Draft_Links_Feedback_Api {
 	 */
 	private function link_labels( array $items ): array {
 		$labels = array();
+		$this->db->prime_links( wp_list_pluck( $items, 'link_id' ) );
 		foreach ( array_unique( array_map( 'intval', wp_list_pluck( $items, 'link_id' ) ) ) as $link_id ) {
 			$link              = $link_id ? $this->db->get_link_by_id( $link_id ) : null;
 			$labels[ $link_id ] = $link && '' !== (string) $link->label ? (string) $link->label : '';

@@ -249,7 +249,7 @@
 .erdo-dl-fb__message {
 	margin: 4px 0 0;
 	white-space: pre-wrap;
-	overflow-wrap: anywhere;
+	overflow-wrap: break-word;
 }
 
 .erdo-dl-fb__replies {
@@ -373,7 +373,8 @@ a.erdo-dl-muted:focus {
 	font-size: 12px;
 	font-weight: 500;
 	line-height: 1.7;
-	white-space: nowrap;
+	max-width: 100%;
+	overflow-wrap: break-word;
 }
 
 .erdo-dl-badge--active   { background: #edfaef; color: #00692b; }

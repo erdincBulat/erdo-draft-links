@@ -2,9 +2,9 @@
 Contributors:      erdincbulat
 Tags:              client approval, share draft, draft preview, feedback, no login
 Requires at least: 6.6
-Tested up to:      7.1
+Tested up to:      7.2
 Requires PHP:      8.0
-Stable tag:        2.0.0
+Stable tag:        2.0.1
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -172,6 +172,35 @@ Links are tied to the secret keys in `wp-config.php`. If you change them, existi
 
 == Changelog ==
 
+= 2.0.1 =
+Security, speed and WordPress 7.2. Updating is recommended for everyone.
+
+**Security**
+
+* Fixed: when two unpublished posts had the same slug, someone with a link to one of them could also open the other. A link now opens its own post only, enforced in the database query itself.
+* Approvals and change requests now have the same rate limit as comments, so one visitor can't flood you with emails.
+* The open limit and the "first opened" email now hold when several people open a link at the same moment.
+
+**Speed**
+
+* No extra database queries on your site's public pages (was 2 on every page view).
+* The Posts list needs 3 queries from the plugin instead of about 45; the dashboard, Links and Feedback screens need 50–70% fewer.
+* Admin screens are no longer loaded for site visitors.
+
+**Fixed**
+
+* Links to private child pages, to posts with a custom status (editorial workflow plugins) and to posts with a non-Latin slug now open and show the review bar.
+* Posts with a WordPress post password no longer ask for it on top of the link.
+* A link to a post in the trash shows a clear page instead of the theme's "not found" page.
+* Reviewers who leave their email only with a later reply are now told when you answer.
+* Email subjects show the post title as typed, without "Private:" or HTML codes.
+* Deleting the plugin on a multisite network cleans up every site.
+* WP-CLI: `generate` accepts `--expiry=30d`.
+
+**Compatibility**
+
+* Tested up to WordPress 7.2.
+
 = 2.0.0 =
 Erdo Draft Links is now a client review and approval tool.
 
@@ -238,6 +267,9 @@ Erdo Draft Links is now a client review and approval tool.
 * Initial release.
 
 == Upgrade Notice ==
+
+= 2.0.1 =
+Security fix: a link could open a second draft that had the same slug. Also much faster, several link fixes, and tested with WordPress 7.2.
 
 = 2.0.0 =
 Big update: clients can now comment, pin notes and approve drafts, plus a new editor panel, admin screens, emails and optional AI helpers. Also a security update (encrypted tokens, per-author access). Existing links keep working. Requires WordPress 6.6+ and PHP 8.0+.

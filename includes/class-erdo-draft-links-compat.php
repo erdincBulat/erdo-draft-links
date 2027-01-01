@@ -46,6 +46,14 @@ class Erdo_Draft_Links_Compat {
 		$vars   = (array) $vars;
 		$vars[] = 'erdo_token';
 		$vars[] = Erdo_Draft_Links_Frontend::PREVIEW_ARG;
+		// Drafts split into pages use ?p=123&page=2, which Yoast would redirect
+		// to an address that doesn't exist. Only relevant for reviewers.
+		foreach ( array_keys( $_COOKIE ) as $name ) {
+			if ( str_starts_with( (string) $name, Erdo_Draft_Links_Session::COOKIE_PREFIX ) ) {
+				$vars[] = 'page';
+				break;
+			}
+		}
 		return $vars;
 	}
 
@@ -88,8 +96,8 @@ class Erdo_Draft_Links_Compat {
 			wpsc_add_cookie( Erdo_Draft_Links_Session::COOKIE_PREFIX );
 		}
 
-		update_option( self::RULES_OPTION, self::RULES_VERSION, false );
-		update_option( self::RULES_OPTION . '_for', $active, false );
+		update_option( self::RULES_OPTION, self::RULES_VERSION, true );
+		update_option( self::RULES_OPTION . '_for', $active, true );
 	}
 
 	/**

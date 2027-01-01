@@ -13,6 +13,7 @@ class Erdo_Draft_Links_Status_Page {
 	const STATE_EXPIRED      = 'expired';
 	const STATE_REVOKED      = 'revoked';
 	const STATE_LIMIT        = 'limit';
+	const STATE_UNAVAILABLE  = 'unavailable';
 	const STATE_PASSWORD     = 'password';
 	const STATE_REQUEST_SENT = 'request_sent';
 
@@ -62,6 +63,12 @@ class Erdo_Draft_Links_Status_Page {
 				return array(
 					'heading' => __( 'This link has been used up', 'erdo-draft-links' ),
 					'message' => __( 'This link could only be opened a limited number of times, and that limit has been reached. Ask the person who shared it for a new link.', 'erdo-draft-links' ),
+					'status'  => 410,
+				);
+			case self::STATE_UNAVAILABLE:
+				return array(
+					'heading' => __( 'This draft is no longer available', 'erdo-draft-links' ),
+					'message' => __( 'The page this link leads to has been removed. Ask the person who shared it if you still need to see it.', 'erdo-draft-links' ),
 					'status'  => 410,
 				);
 			case self::STATE_PASSWORD:

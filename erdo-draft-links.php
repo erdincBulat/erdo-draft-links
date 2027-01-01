@@ -3,9 +3,9 @@
  * Plugin Name:       Erdo Draft Links – Share Drafts for Client Review & Approval
  * Plugin URI:        https://wordpress.org/plugins/erdo-draft-links/
  * Description:       Share drafts with clients through secure, expiring links — no login needed. Collect comments, notes pinned to the page and approve/request-changes decisions.
- * Version:           2.0.0
+ * Version:           2.0.1
  * Requires at least: 6.6
- * Tested up to:      7.1
+ * Tested up to:      7.2
  * Requires PHP:      8.0
  * Author:            Erdinc Bulat
  * Author URI:        https://erdincbulat.com
@@ -17,8 +17,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ERDO_DRAFT_LINKS_VERSION',     '2.0.0' );
-define( 'ERDO_DRAFT_LINKS_DB_VERSION',  '2.0.1' );
+define( 'ERDO_DRAFT_LINKS_VERSION',     '2.0.1' );
+define( 'ERDO_DRAFT_LINKS_DB_VERSION',  '2.0.2' );
 define( 'ERDO_DRAFT_LINKS_PLUGIN_FILE', __FILE__ );
 define( 'ERDO_DRAFT_LINKS_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 
@@ -63,10 +63,6 @@ add_action( 'plugins_loaded', function (): void {
 	$notifications = new Erdo_Draft_Links_Notifications();
 	$review        = new Erdo_Draft_Links_Review( $db, $session, $notifications );
 	$admin         = new Erdo_Draft_Links_Admin( $db, $token, $review );
-	$settings      = new Erdo_Draft_Links_Settings();
-	$admin_pages   = new Erdo_Draft_Links_Admin_Pages( $db, $token, $review, $settings );
-	$post_list     = new Erdo_Draft_Links_Post_List( $db, $token, $review );
-	$dashboard     = new Erdo_Draft_Links_Dashboard( $db );
 	$feedback_api  = new Erdo_Draft_Links_Feedback_Api( $db, $review );
 	$visitor_api   = new Erdo_Draft_Links_Visitor_Api( $db, $token, $session, $review, $notifications );
 	$frontend      = new Erdo_Draft_Links_Frontend( $db, $token, $session, new Erdo_Draft_Links_Status_Page(), $notifications );
@@ -79,10 +75,16 @@ add_action( 'plugins_loaded', function (): void {
 	( new Erdo_Draft_Links_Migrator( $db, $token ) )->maybe_upgrade();
 	$review->register( $loader );
 	$admin->register( $loader );
-	$settings->register( $loader );
-	$admin_pages->register( $loader );
-	$post_list->register( $loader );
-	$dashboard->register( $loader );
+
+	// wp-admin screens: not even loaded for site visitors or REST requests.
+	if ( is_admin() ) {
+		$settings = new Erdo_Draft_Links_Settings();
+		$settings->register( $loader );
+		( new Erdo_Draft_Links_Admin_Pages( $db, $token, $review, $settings ) )->register( $loader );
+		( new Erdo_Draft_Links_Post_List( $db, $token, $review ) )->register( $loader );
+		( new Erdo_Draft_Links_Dashboard( $db ) )->register( $loader );
+	}
+
 	$feedback_api->register( $loader );
 	$visitor_api->register( $loader );
 	$frontend->register( $loader );

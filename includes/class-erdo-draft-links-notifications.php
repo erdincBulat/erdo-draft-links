@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 class Erdo_Draft_Links_Notifications {
 
 	public function first_view( object $link ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 
 		$this->send(
 			'first_view',
@@ -30,7 +30,7 @@ class Erdo_Draft_Links_Notifications {
 	}
 
 	public function feedback( object $link, string $name, string $message ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 
 		$this->send(
 			'feedback',
@@ -52,7 +52,7 @@ class Erdo_Draft_Links_Notifications {
 	}
 
 	public function review( object $link, string $status, string $name, string $message ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 		$approved   = Erdo_Draft_Links_DB::REVIEW_APPROVED === $status;
 
 		$subject = $approved
@@ -80,7 +80,7 @@ class Erdo_Draft_Links_Notifications {
 	}
 
 	public function link_requested( object $link ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 
 		$this->send(
 			'link_requested',
@@ -101,7 +101,7 @@ class Erdo_Draft_Links_Notifications {
 	}
 
 	public function expiring( object $link ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 		$expires    = strtotime( $link->expires_at . ' UTC' );
 
 		$body = sprintf(
@@ -136,12 +136,13 @@ class Erdo_Draft_Links_Notifications {
 	/**
 	 * Tells a reviewer who left their email that someone replied to them.
 	 *
-	 * @param object $item  The reviewer's top-level feedback item.
+	 * @param string $email The reviewer's address.
+	 * @param object $item  The top-level feedback item of the conversation.
 	 * @param object $reply The reply row.
 	 * @param string $url   Their review link, or '' if it no longer opens.
 	 */
-	public function reply_to_visitor( object $item, object $reply, string $url ): void {
-		$post_title = get_the_title( (int) $item->post_id );
+	public function reply_to_visitor( string $email, object $item, object $reply, string $url ): void {
+		$post_title = $this->title( (int) $item->post_id );
 
 		$body = sprintf(
 			/* translators: 1: name of the person who replied, 2: post title, 3: reply text */
@@ -156,7 +157,7 @@ class Erdo_Draft_Links_Notifications {
 		}
 
 		wp_mail(
-			(string) $item->author_email,
+			$email,
 			/* translators: %s: post title */
 			sprintf( __( 'New reply about "%s"', 'erdo-draft-links' ), $post_title ),
 			$body
@@ -201,6 +202,16 @@ class Erdo_Draft_Links_Notifications {
 		if ( $to ) {
 			wp_mail( $to, $subject, $body );
 		}
+	}
+
+	/**
+	 * The title as typed. get_the_title() is meant for HTML: it would put
+	 * "&#8217;" and a "Private:" prefix into plain-text subjects.
+	 */
+	private function title( int $post_id ): string {
+		$post  = get_post( $post_id );
+		$title = $post ? trim( html_entity_decode( wp_strip_all_tags( (string) $post->post_title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
+		return '' !== $title ? $title : __( '(no title)', 'erdo-draft-links' );
 	}
 
 	private function label( object $link ): string {

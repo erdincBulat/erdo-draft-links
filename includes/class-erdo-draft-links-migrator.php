@@ -45,10 +45,32 @@ class Erdo_Draft_Links_Migrator {
 		}
 		$this->encrypt_plaintext_tokens();
 		$this->move_legacy_replies();
+		$this->store_default_options();
 
 		update_option( self::VERSION_OPTION, ERDO_DRAFT_LINKS_DB_VERSION );
 		update_option( self::FLUSH_RULES_OPTION, 1 );
 		delete_option( self::LOCK_OPTION );
+	}
+
+	/**
+	 * Options read on every request are stored from the start: WordPress loads
+	 * all autoloaded options in one query, but looks each missing one up in the
+	 * database separately, on every page view.
+	 */
+	private function store_default_options(): void {
+		if ( false === get_option( Erdo_Draft_Links_Settings::OPTION ) ) {
+			add_option( Erdo_Draft_Links_Settings::OPTION, Erdo_Draft_Links_Settings::defaults(), '', true );
+		}
+		if ( false === get_option( Erdo_Draft_Links_Post_Types::OPTION_KEY ) ) {
+			add_option( Erdo_Draft_Links_Post_Types::OPTION_KEY, array( 'post', 'page' ), '', true );
+		}
+		// Read on every admin page; both are a few bytes.
+		wp_set_option_autoload_values(
+			array(
+				Erdo_Draft_Links_Compat::RULES_OPTION          => true,
+				Erdo_Draft_Links_Compat::RULES_OPTION . '_for' => true,
+			)
+		);
 	}
 
 	/**

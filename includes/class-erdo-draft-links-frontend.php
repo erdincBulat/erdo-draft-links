@@ -27,6 +27,9 @@ class Erdo_Draft_Links_Frontend {
 	private ?int $active_post_id = null;
 	private ?object $active_link = null;
 
+	/** The main query whose statuses were expanded for a preview visitor. */
+	private ?WP_Query $preview_query = null;
+
 	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Token $token, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Status_Page $status_page, Erdo_Draft_Links_Notifications $notifications ) {
 		$this->db            = $db;
 		$this->token         = $token;
@@ -46,10 +49,15 @@ class Erdo_Draft_Links_Frontend {
 
 		// Priority 1: runs before WP_Query builds SQL; adds draft to allowed statuses.
 		$loader->add_action( 'pre_get_posts', $this, 'allow_draft_for_cookie', 1, 1 );
+		$loader->add_filter( 'posts_where', $this, 'limit_to_shared_post', PHP_INT_MAX, 2 );
 
 		// Grants edit_post/read_post for the shared post only, so page builders (e.g.
 		// Elementor) and block bindings render for visitors with a preview cookie.
 		$loader->add_filter( 'user_has_cap', $this, 'grant_preview_edit_cap', 10, 3 );
+
+		// The link (and its own optional password) is the key to the shared post,
+		// so WordPress' separate post password isn't asked for on top of it.
+		$loader->add_filter( 'post_password_required', $this, 'skip_post_password', 10, 2 );
 
 		// Priority 5: after the token redirect (priority 1) has had a chance to run/exit.
 		$loader->add_action( 'template_redirect', $this, 'handle_feedback_submission', 5 );
@@ -75,7 +83,9 @@ class Erdo_Draft_Links_Frontend {
 
 	public function maybe_flush_rewrite_rules(): void {
 		if ( get_option( Erdo_Draft_Links_Migrator::FLUSH_RULES_OPTION ) ) {
-			delete_option( Erdo_Draft_Links_Migrator::FLUSH_RULES_OPTION );
+			// Kept as 0 rather than deleted: looking up a missing option costs a
+			// database query on every page view.
+			update_option( Erdo_Draft_Links_Migrator::FLUSH_RULES_OPTION, 0 );
 			flush_rewrite_rules( false );
 		}
 	}
@@ -150,16 +160,34 @@ class Erdo_Draft_Links_Frontend {
 			);
 		}
 
+		$post = get_post( (int) $link->post_id );
+		if ( ! $post || ! self::is_shareable_status( $post->post_status ) ) {
+			$this->status_page->render( Erdo_Draft_Links_Status_Page::STATE_UNAVAILABLE );
+		}
+
 		if ( '' !== (string) $link->password_hash ) {
 			$this->require_password( $link, $self_url );
 		}
 
-		if ( 0 === (int) $link->view_count ) {
+		// The counter is raised first and decides: with two people opening the
+		// link at the same moment, only one is the first view and a link limited
+		// to one open lets only one of them in.
+		$view = $this->db->record_view( $link );
+		if ( Erdo_Draft_Links_DB::VIEW_DENIED === $view ) {
+			$this->status_page->render(
+				Erdo_Draft_Links_Status_Page::STATE_LIMIT,
+				array(
+					'form_action' => $self_url,
+					'link_id'     => (int) $link->id,
+					'can_request' => true,
+				)
+			);
+		}
+		if ( Erdo_Draft_Links_DB::VIEW_FIRST === $view ) {
 			$this->notifications->first_view( $link );
 		}
 
 		$this->session->start( $link );
-		$this->db->record_view( (int) $link->id );
 
 		wp_safe_redirect( add_query_arg( self::PREVIEW_ARG, '1', get_permalink( (int) $link->post_id ) ) );
 		exit;
@@ -185,7 +213,7 @@ class Erdo_Draft_Links_Frontend {
 			$this->status_page->render( Erdo_Draft_Links_Status_Page::STATE_PASSWORD, $args );
 		}
 
-		$attempts_key = 'erdo_dl_unlock_' . (int) $link->id . '_' . md5( $this->client_ip() );
+		$attempts_key = 'erdo_dl_unlock_' . (int) $link->id . '_' . md5( Erdo_Draft_Links_Throttle::client_ip() );
 		$attempts     = (int) get_transient( $attempts_key );
 		if ( $attempts >= self::UNLOCK_MAX_ATTEMPTS ) {
 			$args['status'] = 429;
@@ -227,11 +255,6 @@ class Erdo_Draft_Links_Frontend {
 
 	private function is_post_request(): bool {
 		return isset( $_SERVER['REQUEST_METHOD'] ) && 'POST' === strtoupper( sanitize_text_field( wp_unslash( $_SERVER['REQUEST_METHOD'] ) ) );
-	}
-
-	private function client_ip(): string {
-		// REMOTE_ADDR only — forwarded headers are client-controlled.
-		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 	}
 
 	/**
@@ -301,8 +324,16 @@ class Erdo_Draft_Links_Frontend {
 	// -------------------------------------------------------------------------
 	// Step 2: pre_get_posts — fires before SQL is built.
 	// If a valid erdo_draft_link cookie exists and the query targets the linked post,
-	// expand post_status to include draft/private so the SQL finds the post.
+	// expand post_status to include the post's own status so the SQL finds it.
 	// -------------------------------------------------------------------------
+
+	/**
+	 * Any saved, non-trashed status can be shared — including custom ones
+	 * registered by editorial workflow plugins ("Legal review", "Assigned"…).
+	 */
+	private static function is_shareable_status( string $status ): bool {
+		return ! in_array( $status, array( 'trash', 'auto-draft', 'inherit' ), true );
+	}
 
 	public function allow_draft_for_cookie( WP_Query $query ): void {
 		// Only act on the main front-end query.
@@ -325,9 +356,10 @@ class Erdo_Draft_Links_Frontend {
 
 		$active_post_id = $cookie_data['post_id'];
 
-		// Expand post_status to include non-public statuses.
-		$statuses = array( 'publish', 'draft', 'private', 'pending', 'future' );
-		$query->set( 'post_status', $statuses );
+		// Expand post_status to include the shared post's status.
+		// limit_to_shared_post() keeps every other unpublished post out.
+		$query->set( 'post_status', array_values( array_unique( array_merge( $this->public_statuses(), array( (string) get_post_status( $active_post_id ) ) ) ) ) );
+		$this->preview_query = $query;
 
 		$this->active_link_id = $cookie_data['link_id'];
 		$this->active_post_id = $active_post_id;
@@ -342,21 +374,73 @@ class Erdo_Draft_Links_Frontend {
 
 	/**
 	 * Security: a cookie only ever expands visibility for the exact post it
-	 * was issued for, matched by ID or by its real slug.
+	 * was issued for, matched by ID or by its real address.
 	 */
 	private function query_targets_post( WP_Query $query, int $post_id ): bool {
+		$post = get_post( $post_id );
+		if ( ! $post || ! self::is_shareable_status( $post->post_status ) ) {
+			return false;
+		}
 		if ( absint( $query->get( 'p' ) ) === $post_id || absint( $query->get( 'page_id' ) ) === $post_id ) {
 			return true;
 		}
-		// Try slug-based matching only if the post is known and has a real slug.
-		// Draft posts commonly have an empty post_name until first published, and
-		// 'name'/'pagename' are also empty on ID-based queries — comparing empty
-		// strings would otherwise false-match an unrelated post and leak it.
-		$post = get_post( $post_id );
-		if ( ! $post || '' === $post->post_name ) {
+		// Only published and private posts are ever reached by their slug; drafts
+		// use ?p=. Drafts also commonly have an empty post_name, or the same one
+		// as another draft (WordPress only makes slugs unique on publish).
+		$status = get_post_status_object( $post->post_status );
+		if ( '' === $post->post_name || ! $status || ! ( is_post_status_viewable( $status ) || $status->private ) ) {
 			return false;
 		}
-		return $query->get( 'name' ) === $post->post_name || $query->get( 'pagename' ) === $post->post_name;
+		// Child pages are requested by their full path ("parent/child"), and
+		// slugs in non-Latin scripts arrive decoded but are stored encoded.
+		$name = $this->normalize_path( $query->get( 'name' ) );
+		$page = $this->normalize_path( $query->get( 'pagename' ) );
+		$path = (string) get_page_uri( $post );
+		return ( '' !== $name && ( $name === $post->post_name || $name === $path ) ) || ( '' !== $page && $page === $path );
+	}
+
+	/**
+	 * @param mixed $path Slug or path from the request.
+	 */
+	private function normalize_path( $path ): string {
+		if ( ! is_string( $path ) ) {
+			return '';
+		}
+		return implode( '/', array_map( 'sanitize_title_for_query', explode( '/', trim( $path, '/' ) ) ) );
+	}
+
+	/**
+	 * @return string[]
+	 */
+	private function public_statuses(): array {
+		return array_values( get_post_stati( array( 'public' => true ) ) );
+	}
+
+	/**
+	 * Security: in a query opened up for a preview visitor, a post that isn't
+	 * public may only ever be the shared one. Slugs and mixed query variables
+	 * can match other posts too, so this is enforced in the SQL itself.
+	 */
+	public function limit_to_shared_post( $where, $query ) {
+		if ( null === $this->preview_query || $query !== $this->preview_query ) {
+			return $where;
+		}
+		global $wpdb;
+		$public       = $this->public_statuses();
+		$placeholders = implode( ', ', array_fill( 0, count( $public ), '%s' ) );
+		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- only %s placeholders are interpolated.
+		return $where . $wpdb->prepare( " AND ( {$wpdb->posts}.ID = %d OR {$wpdb->posts}.post_status IN ( {$placeholders} ) )", array_merge( array( (int) $this->active_post_id ), $public ) );
+	}
+
+	/**
+	 * @param mixed $required
+	 * @param mixed $post
+	 */
+	public function skip_post_password( $required, $post ): bool {
+		if ( $required && null !== $this->active_post_id && $post instanceof WP_Post && (int) $post->ID === $this->active_post_id ) {
+			return false;
+		}
+		return (bool) $required;
 	}
 
 	public function filter_robots( array $robots ): array {
@@ -563,6 +647,12 @@ class Erdo_Draft_Links_Frontend {
 
 		if ( '' === $name || '' === $message ) {
 			return;
+		}
+		$name    = mb_substr( $name, 0, 100 );
+		$message = mb_substr( $message, 0, 5000 );
+
+		if ( ! Erdo_Draft_Links_Throttle::allow_post( $cookie_data['link_id'] ) ) {
+			wp_die( esc_html( Erdo_Draft_Links_Throttle::error()->get_error_message() ), '', array( 'response' => 429, 'back_link' => true ) );
 		}
 
 		$post_id     = $cookie_data['post_id'];

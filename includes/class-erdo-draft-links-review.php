@@ -106,6 +106,10 @@ class Erdo_Draft_Links_Review {
 			return new WP_Error( 'erdo_missing_message', __( 'Please describe the changes you would like.', 'erdo-draft-links' ), array( 'status' => 400 ) );
 		}
 
+		if ( ! Erdo_Draft_Links_Throttle::allow_post( $session['link_id'] ) ) {
+			return Erdo_Draft_Links_Throttle::error();
+		}
+
 		$email = sanitize_email( (string) $request->get_param( 'email' ) );
 
 		$this->record( $session['link'], $decision, $name, $message, is_email( $email ) ? $email : '' );
