@@ -88,7 +88,7 @@ class Erdo_Draft_Links_Abilities {
 			__( 'List review links', 'erdo-draft-links' ),
 			__( 'Lists the review links of a post that still work, with their URL, expiry, open count and review decision, plus the post’s overall review status and number of open comments.', 'erdo-draft-links' ),
 			$this->post_only_schema( $post_id ),
-			fn( array $input ) => $this->dispatch( 'GET', '/link/' . (int) $input['post_id'] ),
+			fn( array $input ) => $this->without_emails( $this->dispatch( 'GET', '/link/' . (int) $input['post_id'] ) ),
 			array( 'readonly' => true )
 		);
 
@@ -120,11 +120,13 @@ class Erdo_Draft_Links_Abilities {
 		$this->add(
 			'list-feedback',
 			__( 'List review feedback', 'erdo-draft-links' ),
-			__( 'Lists what reviewers left on a post through its review links: comments, notes pinned to page elements, approvals and change requests, each with replies and an open/resolved status. Reviewer email addresses are not included.', 'erdo-draft-links' ),
+			__( 'Lists what reviewers left on a post through its review links: comments, notes pinned to page elements, text suggestions (with the current and the suggested text), approvals and change requests, each with replies and an open/resolved status. Reviewer email addresses are not included.', 'erdo-draft-links' ),
 			$this->post_only_schema( $post_id ),
 			fn( array $input ) => $this->without_emails( $this->dispatch( 'GET', '/posts/' . (int) $input['post_id'] . '/feedback' ) ),
 			array( 'readonly' => true )
 		);
+
+		$this->register_feedback_actions( $post_id );
 
 		$this->add(
 			'get-review-status',
@@ -145,13 +147,91 @@ class Erdo_Draft_Links_Abilities {
 		);
 	}
 
+	/**
+	 * Abilities that answer reviewers and close their feedback.
+	 */
+	private function register_feedback_actions( array $post_id ): void {
+		$feedback_id = array(
+			'type'        => 'integer',
+			'minimum'     => 1,
+			'description' => __( 'ID of the feedback item, from list-feedback.', 'erdo-draft-links' ),
+		);
+
+		$this->add(
+			'reply-to-feedback',
+			__( 'Reply to review feedback', 'erdo-draft-links' ),
+			__( 'Adds a reply to a reviewer’s comment. The reviewer sees it on the page and gets an email if they left their address. With "internal" only the team sees it.', 'erdo-draft-links' ),
+			array(
+				'type'                 => 'object',
+				'required'             => array( 'post_id', 'feedback_id', 'message' ),
+				'additionalProperties' => false,
+				'properties'           => array(
+					'post_id'     => $post_id,
+					'feedback_id' => $feedback_id,
+					'message'     => array(
+						'type'      => 'string',
+						'minLength' => 1,
+						'maxLength' => 5000,
+					),
+					'internal'    => array( 'type' => 'boolean' ),
+				),
+			),
+			fn( array $input ) => $this->dispatch(
+				'POST',
+				'/posts/' . (int) $input['post_id'] . '/feedback/' . (int) $input['feedback_id'] . '/reply',
+				array(
+					'message'  => (string) $input['message'],
+					'internal' => ! empty( $input['internal'] ),
+				)
+			),
+			array(
+				'readonly'    => false,
+				'destructive' => false,
+				'idempotent'  => false,
+			)
+		);
+
+		$this->add(
+			'resolve-feedback',
+			__( 'Resolve review feedback', 'erdo-draft-links' ),
+			__( 'Marks a reviewer’s comment as resolved, or reopens it.', 'erdo-draft-links' ),
+			array(
+				'type'                 => 'object',
+				'required'             => array( 'post_id', 'feedback_id' ),
+				'additionalProperties' => false,
+				'properties'           => array(
+					'post_id'     => $post_id,
+					'feedback_id' => $feedback_id,
+					'resolved'    => array(
+						'type'        => 'boolean',
+						'description' => __( 'False reopens the item. Defaults to true.', 'erdo-draft-links' ),
+					),
+				),
+			),
+			fn( array $input ) => $this->dispatch(
+				'POST',
+				'/posts/' . (int) $input['post_id'] . '/feedback/' . (int) $input['feedback_id'] . '/status',
+				array( 'status' => $input['resolved'] ?? true ? Erdo_Draft_Links_DB::FEEDBACK_STATUS_DONE : Erdo_Draft_Links_DB::FEEDBACK_STATUS_OPEN )
+			),
+			array(
+				'readonly'    => false,
+				'destructive' => false,
+				'idempotent'  => true,
+			)
+		);
+	}
+
 	private function add( string $name, string $label, string $description, array $input_schema, callable $execute, array $annotations ): void {
 		if ( ! function_exists( 'wp_register_ability' ) ) {
 			return;
 		}
+		// WordPress 7.2 checks these before our own callback and lets clients
+		// list only what the current user may run.
+		$extra = version_compare( get_bloginfo( 'version' ), '7.2', '>=' ) ? array( 'required_capabilities' => array( 'edit_posts' ) ) : array();
+
 		wp_register_ability(
 			self::CATEGORY . '/' . $name,
-			array(
+			$extra + array(
 				'label'               => $label,
 				'description'         => $description,
 				'category'            => self::CATEGORY,
@@ -221,7 +301,7 @@ class Erdo_Draft_Links_Abilities {
 		if ( ! is_array( $data ) ) {
 			return $data;
 		}
-		unset( $data['author_email'] );
+		unset( $data['author_email'], $data['invited_email'] );
 		foreach ( $data as $key => $value ) {
 			if ( is_array( $value ) ) {
 				$data[ $key ] = $this->without_emails( $value );

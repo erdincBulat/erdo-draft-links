@@ -8,7 +8,7 @@ import apiFetch from '@wordpress/api-fetch';
 
 export const STORE_NAME = 'erdo-draft-links';
 
-const DEFAULT_POST = { links: [], review: null, openCount: 0, loaded: false };
+const DEFAULT_POST = { links: [], review: null, openCount: 0, hasPending: false, loaded: false };
 const DEFAULT_FEEDBACK = { items: [], loaded: false };
 
 const reducer = ( state = { posts: {}, feedback: {} }, action ) => {
@@ -29,6 +29,7 @@ const reducer = ( state = { posts: {}, feedback: {} }, action ) => {
 				links: action.links,
 				review: action.review,
 				openCount: action.openCount,
+				hasPending: action.hasPending,
 				loaded: true,
 			} );
 		case 'ADD_LINK':
@@ -53,11 +54,13 @@ const reducer = ( state = { posts: {}, feedback: {} }, action ) => {
 					item.id === action.id ? { ...item, replies: [ ...item.replies, action.reply ] } : item
 				),
 			} );
+		case 'ADD_FEEDBACK':
+			return setFeedback( { items: [ action.item, ...feedback.items ] } );
 		case 'SET_FEEDBACK_STATUS':
 			return {
 				...setFeedback( {
 					items: feedback.items.map( ( item ) =>
-						item.id === action.id ? { ...item, status: action.status } : item
+						item.id === action.id ? { ...item, status: action.status, outcome: action.outcome ?? item.outcome } : item
 					),
 				} ),
 				posts: { ...state.posts, [ action.postId ]: { ...post, openCount: action.openCount } },
@@ -77,6 +80,7 @@ const actions = {
 				links: data.links || [],
 				review: data.review || null,
 				openCount: data.open_count || 0,
+				hasPending: !! data.has_pending,
 			} );
 		},
 
@@ -115,6 +119,64 @@ const actions = {
 			dispatch( { type: 'REMOVE_LINK', postId, linkId } );
 		},
 
+	restoreLink:
+		( postId, linkId ) =>
+		async ( { dispatch } ) => {
+			const link = await apiFetch( {
+				path: `/erdo-draft-links/v1/link/${ postId }/update`,
+				method: 'POST',
+				data: { link_id: linkId, is_active: true },
+			} );
+			dispatch( { type: 'ADD_LINK', postId, link } );
+		},
+
+	reopenReview:
+		( postId, linkId ) =>
+		async ( { dispatch } ) => {
+			await apiFetch( {
+				path: `/erdo-draft-links/v1/link/${ postId }/update`,
+				method: 'POST',
+				data: { link_id: linkId, reopen_review: true },
+			} );
+			await dispatch.fetchLinks( postId );
+		},
+
+	inviteReviewer:
+		( postId, linkId, data ) =>
+		async ( { select, dispatch } ) => {
+			const result = await apiFetch( {
+				path: `/erdo-draft-links/v1/link/${ postId }/invite`,
+				method: 'POST',
+				data: { link_id: linkId, ...data },
+			} );
+			const link = select.getLinks( postId ).find( ( l ) => l.id === linkId );
+			if ( link ) {
+				dispatch( { type: 'REPLACE_LINK', postId, link: { ...link, ...result } } );
+			}
+		},
+
+	addTeamNote:
+		( postId, message ) =>
+		async ( { dispatch } ) => {
+			const item = await apiFetch( {
+				path: `/erdo-draft-links/v1/posts/${ postId }/notes`,
+				method: 'POST',
+				data: { message },
+			} );
+			dispatch( { type: 'ADD_FEEDBACK', postId, item } );
+		},
+
+	setSuggestionOutcome:
+		( postId, id, outcome ) =>
+		async ( { dispatch } ) => {
+			const data = await apiFetch( {
+				path: `/erdo-draft-links/v1/posts/${ postId }/feedback/${ id }/suggestion`,
+				method: 'POST',
+				data: { outcome },
+			} );
+			dispatch( { type: 'SET_FEEDBACK_STATUS', postId, id, status: data.status, outcome: data.outcome, openCount: data.open_count } );
+		},
+
 	fetchFeedback:
 		( postId ) =>
 		async ( { dispatch } ) => {
@@ -129,12 +191,12 @@ const actions = {
 		},
 
 	replyToFeedback:
-		( postId, id, message ) =>
+		( postId, id, message, internal = false ) =>
 		async ( { dispatch } ) => {
 			const reply = await apiFetch( {
 				path: `/erdo-draft-links/v1/posts/${ postId }/feedback/${ id }/reply`,
 				method: 'POST',
-				data: { message },
+				data: { message, internal },
 			} );
 			dispatch( { type: 'ADD_REPLY', postId, id, reply } );
 		},
@@ -156,6 +218,7 @@ const selectors = {
 	hasLoadedLinks: ( state, postId ) => ( state.posts[ postId ] || DEFAULT_POST ).loaded,
 	getReview: ( state, postId ) => ( state.posts[ postId ] || DEFAULT_POST ).review,
 	getOpenCount: ( state, postId ) => ( state.posts[ postId ] || DEFAULT_POST ).openCount,
+	hasPending: ( state, postId ) => ( state.posts[ postId ] || DEFAULT_POST ).hasPending,
 	getFeedback: ( state, postId ) => ( state.feedback[ postId ] || DEFAULT_FEEDBACK ).items,
 	hasLoadedFeedback: ( state, postId ) => ( state.feedback[ postId ] || DEFAULT_FEEDBACK ).loaded,
 };

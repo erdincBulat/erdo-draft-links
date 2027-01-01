@@ -1,17 +1,19 @@
 import { useState } from '@wordpress/element';
+import EditLinkModal from './EditLinkModal';
+import InviteModal from './InviteModal';
 import { useDispatch } from '@wordpress/data';
 import { store as noticesStore } from '@wordpress/notices';
-import { Button, DropdownMenu, MenuGroup, MenuItem, TextControl, Icon } from '@wordpress/components';
+import { Button, DropdownMenu, MenuGroup, MenuItem, Icon } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store } from '../store';
-import { copyText, relative, errorMessage, moreIcon, lockIcon } from '../utils';
+import { settings, copyText, relative, errorMessage, moreIcon, lockIcon } from '../utils';
 import ShareMessageModal from './ShareMessageModal';
 
 export default function LinkRow( { postId, link, ai } ) {
-	const { updateLink, revokeLink } = useDispatch( store );
+	const { updateLink, revokeLink, restoreLink, reopenReview } = useDispatch( store );
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
-	const [ renaming, setRenaming ] = useState( false );
-	const [ label, setLabel ] = useState( link.label );
+	const [ editing, setEditing ] = useState( false );
+	const [ inviting, setInviting ] = useState( false );
 	const [ busy, setBusy ] = useState( false );
 	const [ writing, setWriting ] = useState( false );
 
@@ -32,19 +34,26 @@ export default function LinkRow( { postId, link, ai } ) {
 		}
 	};
 
-	const saveLabel = () => {
-		setRenaming( false );
-		if ( label !== link.label ) {
-			run( updateLink( postId, link.id, { label } ), null, __( 'Could not rename the link.', 'erdo-draft-links' ) );
-		}
-	};
-
-	const turnOff = () => {
-		// eslint-disable-next-line no-alert
-		if ( window.confirm( __( 'Turn off this link? Anyone who has it will no longer be able to open the draft.', 'erdo-draft-links' ) ) ) {
-			run( revokeLink( postId, link.id ), __( 'Link turned off.', 'erdo-draft-links' ), __( 'Could not turn off the link.', 'erdo-draft-links' ) );
-		}
-	};
+	// No confirmation: it can be undone right from the notice.
+	const turnOff = () =>
+		run(
+			revokeLink( postId, link.id ).then( () =>
+				createSuccessNotice( __( 'Link turned off.', 'erdo-draft-links' ), {
+					type: 'snackbar',
+					actions: [
+						{
+							label: __( 'Undo', 'erdo-draft-links' ),
+							onClick: () =>
+								restoreLink( postId, link.id ).catch( ( err ) =>
+									createErrorNotice( errorMessage( err, __( 'Could not turn the link on again.', 'erdo-draft-links' ) ), { type: 'snackbar' } )
+								),
+						},
+					],
+				} )
+			),
+			null,
+			__( 'Could not turn off the link.', 'erdo-draft-links' )
+		);
 
 	const expiry = link.expires_at
 		? /* translators: %s: relative time, e.g. "in 3 days" */
@@ -74,26 +83,14 @@ export default function LinkRow( { postId, link, ai } ) {
 	return (
 		<li className="erdo-dl-link">
 			<div className="erdo-dl-link__main">
-				{ renaming ? (
-					<TextControl
-						__nextHasNoMarginBottom
-						__next40pxDefaultSize
-						label={ __( 'Label', 'erdo-draft-links' ) }
-						hideLabelFromVision
-						value={ label }
-						maxLength={ 100 }
-						onChange={ setLabel }
-						onBlur={ saveLabel }
-						onKeyDown={ ( e ) => 'Enter' === e.key && saveLabel() }
-						autoFocus // eslint-disable-line jsx-a11y/no-autofocus
-					/>
-				) : (
-					<span className="erdo-dl-link__label">
-						{ link.label || __( 'Untitled link', 'erdo-draft-links' ) }
-						{ link.has_password && (
-							<Icon icon={ lockIcon } size={ 14 } className="erdo-dl-link__lock" aria-label={ __( 'Password protected', 'erdo-draft-links' ) } />
-						) }
-					</span>
+				<span className="erdo-dl-link__label">
+					{ link.label || __( 'Untitled link', 'erdo-draft-links' ) }
+					{ link.has_password && (
+						<Icon icon={ lockIcon } size={ 14 } className="erdo-dl-link__lock" aria-label={ __( 'Password protected', 'erdo-draft-links' ) } />
+					) }
+				</span>
+				{ 'pending' === link.source && (
+					<span className="erdo-dl-link__meta erdo-dl-link__meta--pending">{ __( 'Shows your unpublished changes', 'erdo-draft-links' ) }</span>
 				) }
 				{ usedUp ? (
 					<span className="erdo-dl-link__meta erdo-dl-link__meta--warning">
@@ -108,6 +105,11 @@ export default function LinkRow( { postId, link, ai } ) {
 						/* translators: %d: maximum number of opens */
 						' · ' + sprintf( __( 'limit %d', 'erdo-draft-links' ), link.max_views ) }
 				</span>
+				{ link.invited_email && (
+					<span className="erdo-dl-link__meta">
+						{ /* translators: %s: email address */ sprintf( __( 'Sent to %s', 'erdo-draft-links' ), link.invited_email ) }
+					</span>
+				) }
 			</div>
 			<div className="erdo-dl-link__actions">
 				<Button size="compact" variant="secondary" onClick={ copy } disabled={ busy || ! link.url }>
@@ -125,14 +127,38 @@ export default function LinkRow( { postId, link, ai } ) {
 								>
 									{ __( 'Open in new tab', 'erdo-draft-links' ) }
 								</MenuItem>
+								{ settings.canInvite && ! usedUp && (
+									<MenuItem
+										onClick={ () => {
+											setInviting( true );
+											onClose();
+										} }
+									>
+										{ __( 'Email to reviewer…', 'erdo-draft-links' ) }
+									</MenuItem>
+								) }
 								<MenuItem
 									onClick={ () => {
-										setRenaming( true );
+										setEditing( true );
 										onClose();
 									} }
 								>
-									{ __( 'Rename', 'erdo-draft-links' ) }
+									{ __( 'Edit link…', 'erdo-draft-links' ) }
 								</MenuItem>
+								{ 'pending' !== link.review_status && (
+									<MenuItem
+										onClick={ () => {
+											run(
+												reopenReview( postId, link.id ),
+												__( 'Review reopened.', 'erdo-draft-links' ),
+												__( 'Could not reopen the review.', 'erdo-draft-links' )
+											);
+											onClose();
+										} }
+									>
+										{ __( 'Ask for a new decision', 'erdo-draft-links' ) }
+									</MenuItem>
+								) }
 								{ ai && ai.available && (
 									<MenuItem
 										onClick={ () => {
@@ -171,6 +197,8 @@ export default function LinkRow( { postId, link, ai } ) {
 					) }
 				</DropdownMenu>
 			</div>
+			{ editing && <EditLinkModal postId={ postId } link={ link } onClose={ () => setEditing( false ) } /> }
+			{ inviting && <InviteModal postId={ postId } link={ link } onClose={ () => setInviting( false ) } /> }
 			{ writing && <ShareMessageModal postId={ postId } link={ link } onClose={ () => setWriting( false ) } /> }
 		</li>
 	);

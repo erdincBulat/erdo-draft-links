@@ -10,6 +10,7 @@ class Erdo_Draft_Links_Post_List {
 	private Erdo_Draft_Links_DB $db;
 	private Erdo_Draft_Links_Token $token;
 	private Erdo_Draft_Links_Review $review;
+	private bool $primed = false;
 
 	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Token $token, Erdo_Draft_Links_Review $review ) {
 		$this->db     = $db;
@@ -37,6 +38,23 @@ class Erdo_Draft_Links_Post_List {
 		wp_enqueue_script( 'erdo-draft-links-admin-list', plugins_url( 'assets/js/admin-list.js', ERDO_DRAFT_LINKS_PLUGIN_FILE ), array( 'wp-a11y' ), ERDO_DRAFT_LINKS_VERSION, true );
 	}
 
+	/**
+	 * Loads links and comment counts for every row at once. Long hierarchical
+	 * lists are left alone: WordPress fetches all pages there, not one screen.
+	 */
+	private function prime(): void {
+		if ( $this->primed ) {
+			return;
+		}
+		$this->primed = true;
+
+		global $wp_query;
+		$posts = $wp_query instanceof WP_Query ? (array) $wp_query->posts : array();
+		if ( $posts && count( $posts ) <= 500 ) {
+			$this->db->prime_posts( array_map( static fn( $post ) => is_object( $post ) ? (int) $post->ID : (int) $post, $posts ) );
+		}
+	}
+
 	public function add_column( array $columns ): array {
 		$new = array();
 		foreach ( $columns as $key => $label ) {
@@ -56,6 +74,8 @@ class Erdo_Draft_Links_Post_List {
 		if ( 'erdo_review' !== $column ) {
 			return;
 		}
+
+		$this->prime();
 
 		$review = $this->review->get_post_review( $post_id );
 		$open   = $this->db->count_open_feedback( $post_id );
@@ -96,6 +116,8 @@ class Erdo_Draft_Links_Post_List {
 		if ( ! current_user_can( 'edit_post', $post->ID ) ) {
 			return $actions;
 		}
+
+		$this->prime();
 
 		foreach ( $this->db->get_active_links_by_post( $post->ID ) as $link ) {
 			if ( null !== $link->max_views && (int) $link->view_count >= (int) $link->max_views ) {

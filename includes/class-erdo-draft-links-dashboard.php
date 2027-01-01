@@ -47,6 +47,8 @@ class Erdo_Draft_Links_Dashboard {
 			return;
 		}
 
+		_prime_post_caches( array_map( 'intval', wp_list_pluck( $items, 'post_id' ) ), false, false );
+
 		echo '<ul class="erdo-dl-dash">';
 		foreach ( $items as $item ) {
 			$edit = get_edit_post_link( (int) $item->post_id );

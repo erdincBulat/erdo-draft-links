@@ -1,0 +1,491 @@
+# French (France) translation of the texts reviewers see (review bar, status pages, emails).
+msgid ""
+msgstr ""
+"Project-Id-Version: Erdo Draft Links 2.1.0\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fr_FR\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Domain: erdo-draft-links\n"
+
+#: includes/class-erdo-draft-links-admin-list.php:50
+#: includes/class-erdo-draft-links-frontend.php:602
+#: includes/class-erdo-draft-links-post-list.php:63
+#: includes/class-erdo-draft-links-post-list.php:68
+msgid "Review"
+msgstr "Relecture"
+
+#: includes/class-erdo-draft-links-admin-list.php:139
+#: includes/class-erdo-draft-links-dashboard.php:59
+#: includes/class-erdo-draft-links-feedback-list.php:139
+#: includes/class-erdo-draft-links-feedback-list.php:287
+#: includes/class-erdo-draft-links-notifications.php:350
+msgid "(no title)"
+msgstr "(sans titre)"
+
+#: includes/class-erdo-draft-links-admin-list.php:189
+#: includes/class-erdo-draft-links-frontend.php:593
+msgid "Unpublished changes"
+msgstr "Modifications non publiées"
+
+#: includes/class-erdo-draft-links-admin-list.php:192
+#: templates/status.php:115
+msgid "Password"
+msgstr "Mot de passe"
+
+#: includes/class-erdo-draft-links-admin-list.php:272
+#: includes/class-erdo-draft-links-feedback-list.php:176
+#: includes/class-erdo-draft-links-frontend.php:626
+#: includes/class-erdo-draft-links-post-list.php:88
+#: includes/class-erdo-draft-links-site-editor.php:70
+#: assets/js/build/sidebar.js:14
+msgid "Approved"
+msgstr "Approuvé"
+
+#: includes/class-erdo-draft-links-admin-pages.php:512
+#: includes/class-erdo-draft-links-frontend.php:612
+msgid "Change"
+msgstr "Modifier"
+
+#: includes/class-erdo-draft-links-admin.php:565
+#: includes/class-erdo-draft-links-frontend.php:656
+#: includes/class-erdo-draft-links-review.php:97
+#: includes/class-erdo-draft-links-visitor-api.php:234
+msgid "An error occurred. Please try again."
+msgstr "Une erreur est survenue. Veuillez réessayer."
+
+#: includes/class-erdo-draft-links-db.php:971
+#: includes/class-erdo-draft-links-feedback-list.php:108
+#: includes/class-erdo-draft-links-feedback-list.php:313
+#: includes/class-erdo-draft-links-frontend.php:624
+msgid "Resolved"
+msgstr "Résolu"
+
+#: includes/class-erdo-draft-links-feedback-list.php:172
+#: includes/class-erdo-draft-links-frontend.php:644
+#: assets/js/build/sidebar.js:14
+msgid "Comment"
+msgstr "Commentaire"
+
+#: includes/class-erdo-draft-links-feedback-list.php:173
+#: includes/class-erdo-draft-links-frontend.php:598
+#: assets/js/build/sidebar.js:14
+msgid "Note on page"
+msgstr "Note sur la page"
+
+#: includes/class-erdo-draft-links-feedback-list.php:174
+#: includes/class-erdo-draft-links-frontend.php:649
+#: assets/js/build/sidebar.js:14
+msgid "Text suggestion"
+msgstr "Suggestion de texte"
+
+#: includes/class-erdo-draft-links-feedback-list.php:219
+#: includes/class-erdo-draft-links-frontend.php:625
+msgid "Team"
+msgstr "Équipe"
+
+#: includes/class-erdo-draft-links-feedback-list.php:230
+#: includes/class-erdo-draft-links-frontend.php:607
+#: assets/js/build/sidebar.js:14
+msgid "Reply"
+msgstr "Répondre"
+
+#: includes/class-erdo-draft-links-feedback-list.php:239
+#: includes/class-erdo-draft-links-frontend.php:608
+#: assets/js/build/sidebar.js:14
+msgid "Send reply"
+msgstr "Envoyer la réponse"
+
+#: includes/class-erdo-draft-links-feedback-list.php:309
+#: includes/class-erdo-draft-links-frontend.php:650
+#: assets/js/build/sidebar.js:14
+msgid "Accepted"
+msgstr "Accepté"
+
+#: includes/class-erdo-draft-links-frontend.php:230
+msgid "The form expired. Please try again."
+msgstr "Le formulaire a expiré. Veuillez réessayer."
+
+#: includes/class-erdo-draft-links-frontend.php:238
+msgid "Too many attempts. Please wait a few minutes and try again."
+msgstr "Trop de tentatives. Veuillez patienter quelques minutes avant de réessayer."
+
+#: includes/class-erdo-draft-links-frontend.php:247
+msgid "That password is not correct."
+msgstr "Ce mot de passe est incorrect."
+
+#: includes/class-erdo-draft-links-frontend.php:318
+msgid "Private draft preview. Open this link in your browser to view it."
+msgstr "Aperçu privé d’un brouillon. Ouvrez ce lien dans votre navigateur pour le voir."
+
+#: includes/class-erdo-draft-links-frontend.php:590
+msgid "Draft preview"
+msgstr "Aperçu du brouillon"
+
+#: includes/class-erdo-draft-links-frontend.php:591
+msgid "What’s new since your last review"
+msgstr "Nouveautés depuis votre dernière relecture"
+
+#: includes/class-erdo-draft-links-frontend.php:592
+msgid "Preview"
+msgstr "Aperçu"
+
+#: includes/class-erdo-draft-links-frontend.php:595
+msgid "Link expires %s"
+msgstr "Le lien expire %s"
+
+#: includes/class-erdo-draft-links-frontend.php:596
+msgid "Review toolbar"
+msgstr "Barre de relecture"
+
+#: includes/class-erdo-draft-links-frontend.php:597
+msgid "Comments"
+msgstr "Commentaires"
+
+#: includes/class-erdo-draft-links-frontend.php:599
+msgid "Approve"
+msgstr "Approuver"
+
+#: includes/class-erdo-draft-links-frontend.php:600
+#: includes/class-erdo-draft-links-frontend.php:631
+msgid "Request changes"
+msgstr "Demander des modifications"
+
+#: includes/class-erdo-draft-links-frontend.php:601
+msgid "Hide toolbar"
+msgstr "Masquer la barre"
+
+#: includes/class-erdo-draft-links-frontend.php:603
+msgid "Close"
+msgstr "Fermer"
+
+#: includes/class-erdo-draft-links-frontend.php:604
+#: assets/js/build/sidebar.js:1
+#: assets/js/build/sidebar.js:3
+#: assets/js/build/sidebar.js:14
+#: assets/js/build/sidebar.js:15
+msgid "Cancel"
+msgstr "Annuler"
+
+#: includes/class-erdo-draft-links-frontend.php:605
+#: includes/class-erdo-draft-links-frontend.php:691
+#: assets/js/build/sidebar.js:3
+msgid "Send"
+msgstr "Envoyer"
+
+#: includes/class-erdo-draft-links-frontend.php:606
+msgid "Sending…"
+msgstr "Envoi…"
+
+#: includes/class-erdo-draft-links-frontend.php:609
+#: includes/class-erdo-draft-links-frontend.php:678
+msgid "Your name"
+msgstr "Votre nom"
+
+#: includes/class-erdo-draft-links-frontend.php:610
+msgid "Email (optional)"
+msgstr "E-mail (facultatif)"
+
+#: includes/class-erdo-draft-links-frontend.php:611
+msgid "Only used to let you know when someone replies."
+msgstr "Uniquement pour vous prévenir quand quelqu’un répond."
+
+#: includes/class-erdo-draft-links-frontend.php:614
+msgid "Commenting as %s"
+msgstr "Vous commentez en tant que %s"
+
+#: includes/class-erdo-draft-links-frontend.php:615
+#: includes/class-erdo-draft-links-frontend.php:688
+msgid "Your comment"
+msgstr "Votre commentaire"
+
+#: includes/class-erdo-draft-links-frontend.php:616
+msgid "What do you think?"
+msgstr "Qu’en pensez-vous ?"
+
+#: includes/class-erdo-draft-links-frontend.php:617
+msgid "What should change here?"
+msgstr "Que faut-il changer ici ?"
+
+#: includes/class-erdo-draft-links-frontend.php:618
+msgid "Click the part of the page you want to comment on. Press Esc to cancel."
+msgstr "Cliquez sur la partie de la page à commenter. Appuyez sur Échap pour annuler."
+
+#: includes/class-erdo-draft-links-frontend.php:620
+msgid "Note %d"
+msgstr "Note %d"
+
+#: includes/class-erdo-draft-links-frontend.php:621
+#: assets/js/build/sidebar.js:14
+msgid "Show on page"
+msgstr "Voir sur la page"
+
+#: includes/class-erdo-draft-links-frontend.php:622
+msgid "This part of the page has changed since the note was left."
+msgstr "Cette partie de la page a changé depuis que la note a été laissée."
+
+#: includes/class-erdo-draft-links-frontend.php:623
+msgid "No comments yet. Write one below, or use “Note on page” to point at something specific."
+msgstr "Aucun commentaire pour le moment. Écrivez-en un ci-dessous ou utilisez « Note sur la page » pour désigner un élément précis."
+
+#: includes/class-erdo-draft-links-frontend.php:627
+msgid "Requested changes"
+msgstr "Modifications demandées"
+
+#: includes/class-erdo-draft-links-frontend.php:628
+msgid "Approve this draft?"
+msgstr "Approuver ce brouillon ?"
+
+#: includes/class-erdo-draft-links-frontend.php:629
+msgid "The author will be told it is good to go."
+msgstr "L’auteur sera informé que tout est bon."
+
+#: includes/class-erdo-draft-links-frontend.php:630
+#: assets/js/build/sidebar.js:3
+msgid "Message (optional)"
+msgstr "Message (facultatif)"
+
+#: includes/class-erdo-draft-links-frontend.php:632
+msgid "Tell the author what should change. Your comments and notes stay attached."
+msgstr "Dites à l’auteur ce qu’il faut changer. Vos commentaires et notes restent joints."
+
+#: includes/class-erdo-draft-links-frontend.php:633
+msgid "What should change?"
+msgstr "Que faut-il changer ?"
+
+#: includes/class-erdo-draft-links-frontend.php:635
+msgid "Approved by %s"
+msgstr "Approuvé par %s"
+
+#: includes/class-erdo-draft-links-frontend.php:637
+msgid "Changes requested by %s"
+msgstr "Modifications demandées par %s"
+
+#: includes/class-erdo-draft-links-frontend.php:638
+msgid "Updated since the last review"
+msgstr "Mis à jour depuis la dernière relecture"
+
+#: includes/class-erdo-draft-links-frontend.php:639
+msgid "Thanks! The author has been told you approved it."
+msgstr "Merci ! L’auteur a été informé de votre approbation."
+
+#: includes/class-erdo-draft-links-frontend.php:640
+msgid "Thanks! The author has your change requests."
+msgstr "Merci ! L’auteur a reçu vos demandes de modification."
+
+#: includes/class-erdo-draft-links-frontend.php:641
+msgid "Comment sent."
+msgstr "Commentaire envoyé."
+
+#: includes/class-erdo-draft-links-frontend.php:642
+msgid "Note added."
+msgstr "Note ajoutée."
+
+#: includes/class-erdo-draft-links-frontend.php:643
+#: includes/class-erdo-draft-links-frontend.php:683
+msgid "Your email"
+msgstr "Votre e-mail"
+
+#: includes/class-erdo-draft-links-frontend.php:645
+msgid "Suggest new text"
+msgstr "Proposer un nouveau texte"
+
+#: includes/class-erdo-draft-links-frontend.php:646
+msgid "Change the text to"
+msgstr "Remplacer le texte par"
+
+#: includes/class-erdo-draft-links-frontend.php:647
+msgid "Why? (optional)"
+msgstr "Pourquoi ? (facultatif)"
+
+#: includes/class-erdo-draft-links-frontend.php:648
+msgid "Change the text first, then send it."
+msgstr "Modifiez d’abord le texte, puis envoyez-le."
+
+#: includes/class-erdo-draft-links-frontend.php:651
+msgid "Not used"
+msgstr "Non retenu"
+
+#: includes/class-erdo-draft-links-frontend.php:652
+msgid "You have a new reply."
+msgstr "Vous avez une nouvelle réponse."
+
+#: includes/class-erdo-draft-links-frontend.php:653
+msgid "This page was just updated."
+msgstr "Cette page vient d’être mise à jour."
+
+#: includes/class-erdo-draft-links-frontend.php:654
+msgid "Show the new version"
+msgstr "Afficher la nouvelle version"
+
+#: includes/class-erdo-draft-links-frontend.php:655
+msgid "This draft was approved and the review is closed."
+msgstr "Ce brouillon a été approuvé et la relecture est terminée."
+
+#: includes/class-erdo-draft-links-frontend.php:657
+msgid "Could not load the conversation."
+msgstr "Impossible de charger la conversation."
+
+#: includes/class-erdo-draft-links-frontend.php:674
+msgid "Thanks! Your feedback has been sent."
+msgstr "Merci ! Votre retour a été envoyé."
+
+#: includes/class-erdo-draft-links-notifications.php:188
+msgid "%1$s replied to your feedback on \"%2$s\":\n\n%3$s"
+msgstr "%1$s a répondu à votre retour sur \"%2$s\" :\n\n%3$s"
+
+#: includes/class-erdo-draft-links-notifications.php:195
+msgid "See the conversation: %s"
+msgstr "Voir la conversation : %s"
+
+#: includes/class-erdo-draft-links-notifications.php:201
+msgid "New reply about \"%s\""
+msgstr "Nouvelle réponse à propos de \"%s\""
+
+#: includes/class-erdo-draft-links-notifications.php:215
+msgid "%1$s would like your feedback on \"%2$s\"."
+msgstr "%1$s aimerait avoir votre avis sur \"%2$s\"."
+
+#: includes/class-erdo-draft-links-notifications.php:217
+#: includes/class-erdo-draft-links-notifications.php:242
+msgid "Open it here: %s"
+msgstr "Ouvrez-le ici : %s"
+
+#: includes/class-erdo-draft-links-notifications.php:224
+msgid "Please review: %s"
+msgstr "À relire : %s"
+
+#: includes/class-erdo-draft-links-notifications.php:235
+msgid "Reminder: please review %s"
+msgstr "Rappel : merci de relire %s"
+
+#: includes/class-erdo-draft-links-notifications.php:240
+msgid "\"%s\" is still waiting for your feedback."
+msgstr "\"%s\" attend toujours votre avis."
+
+#: includes/class-erdo-draft-links-notifications.php:250
+msgid "You don’t need an account. Use the bar at the bottom of the page to comment, point at something on the page, and approve or request changes."
+msgstr "Vous n’avez pas besoin de compte. Utilisez la barre en bas de la page pour commenter, désigner un élément de la page, approuver ou demander des modifications."
+
+#: includes/class-erdo-draft-links-notifications.php:253
+msgid "The link works until %s."
+msgstr "Le lien fonctionne jusqu’au %s."
+
+#: includes/class-erdo-draft-links-notifications.php:256
+msgid "You will be asked for a password, which you get separately."
+msgstr "Un mot de passe vous sera demandé ; il vous est transmis séparément."
+
+#: includes/class-erdo-draft-links-review.php:91
+#: includes/class-erdo-draft-links-visitor-api.php:285
+msgid "Your preview session has ended. Open the draft link again."
+msgstr "Votre session d’aperçu est terminée. Ouvrez à nouveau le lien du brouillon."
+
+#: includes/class-erdo-draft-links-review.php:105
+#: includes/class-erdo-draft-links-visitor-api.php:172
+msgid "Please enter your name."
+msgstr "Veuillez saisir votre nom."
+
+#: includes/class-erdo-draft-links-review.php:108
+msgid "Please describe the changes you would like."
+msgstr "Veuillez décrire les modifications souhaitées."
+
+#: includes/class-erdo-draft-links-review.php:236
+msgid "This draft was approved and the review is closed. Ask the author if something still needs to change."
+msgstr "Ce brouillon a été approuvé et la relecture est terminée. Contactez l’auteur si quelque chose doit encore changer."
+
+#: includes/class-erdo-draft-links-review.php:239
+msgid "Please enter your email address."
+msgstr "Veuillez saisir votre adresse e-mail."
+
+#: includes/class-erdo-draft-links-status-page.php:52
+msgid "This link has expired"
+msgstr "Ce lien a expiré"
+
+#: includes/class-erdo-draft-links-status-page.php:53
+msgid "The draft you were invited to review is no longer available through this link. Ask the person who shared it for a new one."
+msgstr "Le brouillon que vous deviez relire n’est plus disponible via ce lien. Demandez-en un nouveau à la personne qui l’a partagé."
+
+#: includes/class-erdo-draft-links-status-page.php:58
+msgid "This link was turned off"
+msgstr "Ce lien a été désactivé"
+
+#: includes/class-erdo-draft-links-status-page.php:59
+msgid "The person who shared this draft has turned the link off. If you still need access, ask them for a new link."
+msgstr "La personne qui a partagé ce brouillon a désactivé le lien. Si vous avez encore besoin d’y accéder, demandez-lui un nouveau lien."
+
+#: includes/class-erdo-draft-links-status-page.php:64
+msgid "This link has been used up"
+msgstr "Ce lien a atteint sa limite"
+
+#: includes/class-erdo-draft-links-status-page.php:65
+msgid "This link could only be opened a limited number of times, and that limit has been reached. Ask the person who shared it for a new link."
+msgstr "Ce lien ne pouvait être ouvert qu’un nombre limité de fois, et cette limite est atteinte. Demandez un nouveau lien à la personne qui l’a partagé."
+
+#: includes/class-erdo-draft-links-status-page.php:70
+msgid "This draft is no longer available"
+msgstr "Ce brouillon n’est plus disponible"
+
+#: includes/class-erdo-draft-links-status-page.php:71
+msgid "The page this link leads to has been removed. Ask the person who shared it if you still need to see it."
+msgstr "La page vers laquelle mène ce lien a été supprimée. Demandez à la personne qui l’a partagé si vous devez encore la voir."
+
+#: includes/class-erdo-draft-links-status-page.php:76
+msgid "This draft is password protected"
+msgstr "Ce brouillon est protégé par un mot de passe"
+
+#: includes/class-erdo-draft-links-status-page.php:77
+msgid "Enter the password you were given together with the link."
+msgstr "Saisissez le mot de passe qui vous a été donné avec le lien."
+
+#: includes/class-erdo-draft-links-status-page.php:82
+msgid "Request sent"
+msgstr "Demande envoyée"
+
+#: includes/class-erdo-draft-links-status-page.php:83
+msgid "We let the person who shared this draft know that you need a new link."
+msgstr "Nous avons prévenu la personne qui a partagé ce brouillon que vous avez besoin d’un nouveau lien."
+
+#: includes/class-erdo-draft-links-status-page.php:88
+msgid "This link doesn’t work"
+msgstr "Ce lien ne fonctionne pas"
+
+#: includes/class-erdo-draft-links-status-page.php:89
+msgid "The link may be incomplete. Check that you copied the whole address, or ask the person who shared it to send it again."
+msgstr "Le lien est peut-être incomplet. Vérifiez que vous avez copié l’adresse entière ou demandez à la personne qui l’a partagé de le renvoyer."
+
+#: includes/class-erdo-draft-links-throttle.php:29
+msgid "You have sent a lot of feedback in a short time. Please wait a few minutes."
+msgstr "Vous avez envoyé beaucoup de retours en peu de temps. Veuillez patienter quelques minutes."
+
+#: includes/class-erdo-draft-links-visitor-api.php:179
+msgid "Please write the new text."
+msgstr "Veuillez écrire le nouveau texte."
+
+#: includes/class-erdo-draft-links-visitor-api.php:182
+msgid "Please write a message."
+msgstr "Veuillez écrire un message."
+
+#: includes/class-erdo-draft-links-visitor-api.php:198
+msgid "This conversation no longer exists."
+msgstr "Cette conversation n’existe plus."
+
+#: includes/class-erdo-draft-links-visitor-api.php:212
+msgid "Pick a spot on the page for your note."
+msgstr "Choisissez un endroit sur la page pour votre note."
+
+#: includes/class-erdo-draft-links-visitor-api.php:220
+msgid "Pick some text on the page to suggest a change."
+msgstr "Choisissez un texte sur la page pour proposer une modification."
+
+#: includes/class-erdo-draft-links-visitor-api.php:292
+msgid "This page has been open for a long time. Reload it and try again."
+msgstr "Cette page est ouverte depuis longtemps. Rechargez-la et réessayez."
+
+#: templates/status.php:121
+msgid "View draft"
+msgstr "Voir le brouillon"
+
+#: templates/status.php:127
+msgid "Ask for a new link"
+msgstr "Demander un nouveau lien"

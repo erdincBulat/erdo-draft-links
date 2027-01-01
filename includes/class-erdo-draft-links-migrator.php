@@ -45,10 +45,46 @@ class Erdo_Draft_Links_Migrator {
 		}
 		$this->encrypt_plaintext_tokens();
 		$this->move_legacy_replies();
+		$this->store_default_options();
+		if ( $installed && version_compare( $installed, '2.1.0', '<' ) ) {
+			$this->mark_existing_feedback_notified();
+		}
 
 		update_option( self::VERSION_OPTION, ERDO_DRAFT_LINKS_DB_VERSION );
 		update_option( self::FLUSH_RULES_OPTION, 1 );
 		delete_option( self::LOCK_OPTION );
+	}
+
+	/**
+	 * 2.1 combines new comments into one email and tracks which were sent.
+	 * Everything older was emailed right away at the time.
+	 */
+	private function mark_existing_feedback_notified(): void {
+		global $wpdb;
+		$table = esc_sql( $this->db->get_feedback_table_name() );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "UPDATE `{$table}` SET notified_at = created_at WHERE notified_at IS NULL" );
+	}
+
+	/**
+	 * Options read on every request are stored from the start: WordPress loads
+	 * all autoloaded options in one query, but looks each missing one up in the
+	 * database separately, on every page view.
+	 */
+	private function store_default_options(): void {
+		if ( false === get_option( Erdo_Draft_Links_Settings::OPTION ) ) {
+			add_option( Erdo_Draft_Links_Settings::OPTION, Erdo_Draft_Links_Settings::defaults(), '', true );
+		}
+		if ( false === get_option( Erdo_Draft_Links_Post_Types::OPTION_KEY ) ) {
+			add_option( Erdo_Draft_Links_Post_Types::OPTION_KEY, array( 'post', 'page' ), '', true );
+		}
+		// Read on every admin page; both are a few bytes.
+		wp_set_option_autoload_values(
+			array(
+				Erdo_Draft_Links_Compat::RULES_OPTION          => true,
+				Erdo_Draft_Links_Compat::RULES_OPTION . '_for' => true,
+			)
+		);
 	}
 
 	/**

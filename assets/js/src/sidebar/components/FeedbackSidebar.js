@@ -2,10 +2,11 @@ import { useState, useEffect, createInterpolateElement } from '@wordpress/elemen
 import { useSelect, useDispatch } from '@wordpress/data';
 import { PluginSidebar, PluginSidebarMoreMenuItem } from '@wordpress/editor';
 import { store as noticesStore } from '@wordpress/notices';
-import { Button, TextareaControl, Spinner, PanelBody } from '@wordpress/components';
+import { Button, TextareaControl, Spinner, PanelBody, CheckboxControl } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
 import { store } from '../store';
-import { usePostContext, relative, errorMessage, commentIcon, useAiStatus, aiRequest, sparkIcon } from '../utils';
+import { usePostContext, copyText, relative, errorMessage, commentIcon, useAiStatus, aiRequest, sparkIcon } from '../utils';
+import { applySuggestion } from '../suggestions';
 import ReviewBadge from './ReviewBadge';
 
 const SIDEBAR = 'erdo-draft-links-feedback';
@@ -15,11 +16,15 @@ const TYPE_LABELS = {
 	annotation: __( 'Note on page', 'erdo-draft-links' ),
 	approval: __( 'Approved', 'erdo-draft-links' ),
 	changes_requested: __( 'Changes requested', 'erdo-draft-links' ),
+	suggestion: __( 'Text suggestion', 'erdo-draft-links' ),
+	internal: __( 'Team note', 'erdo-draft-links' ),
 };
 
 function FeedbackItem( { postId, item, ai } ) {
-	const { replyToFeedback, setFeedbackStatus } = useDispatch( store );
-	const { createErrorNotice } = useDispatch( noticesStore );
+	const { replyToFeedback, setFeedbackStatus, setSuggestionOutcome } = useDispatch( store );
+	const { createSuccessNotice, createErrorNotice, createWarningNotice } = useDispatch( noticesStore );
+	const [ internal, setInternal ] = useState( false );
+	const link = useSelect( ( select ) => select( store ).getLinks( postId ).find( ( l ) => l.id === item.link_id ), [ postId, item.link_id ] );
 	const [ reply, setReply ] = useState( '' );
 	const [ replying, setReplying ] = useState( false );
 	const [ busy, setBusy ] = useState( false );
@@ -35,8 +40,9 @@ function FeedbackItem( { postId, item, ai } ) {
 	};
 
 	// Decisions are records, not tasks — they don't get resolved.
-	const resolvable = 'approval' !== item.type;
 	const resolved = 'completed' === item.status;
+	// An open suggestion is accepted or declined instead.
+	const resolvable = 'approval' !== item.type && ( 'suggestion' !== item.type || resolved );
 
 	const sendReply = async () => {
 		if ( ! reply.trim() ) {
@@ -44,7 +50,7 @@ function FeedbackItem( { postId, item, ai } ) {
 		}
 		setBusy( true );
 		try {
-			await replyToFeedback( postId, item.id, reply );
+			await replyToFeedback( postId, item.id, reply, internal );
 			setReply( '' );
 			setReplying( false );
 		} catch ( err ) {
@@ -54,7 +60,38 @@ function FeedbackItem( { postId, item, ai } ) {
 		}
 	};
 
+	const decide = ( outcome ) => {
+		if ( 'accepted' === outcome ) {
+			if ( applySuggestion( item ) ) {
+				createSuccessNotice( __( 'Text changed. Save the post to keep it.', 'erdo-draft-links' ), { type: 'snackbar' } );
+			} else {
+				// Page builder content, or the text was edited meanwhile.
+				createWarningNotice( __( 'Could not find this exact text in the editor. Change it by hand, then mark the suggestion as accepted.', 'erdo-draft-links' ), {
+					id: 'erdo-dl-suggestion',
+					isDismissible: true,
+					actions: [
+						{ label: __( 'Copy the new text', 'erdo-draft-links' ), onClick: () => copyText( item.suggestion ) },
+						{ label: __( 'Mark as accepted', 'erdo-draft-links' ), onClick: () => saveOutcome( 'accepted' ) },
+					],
+				} );
+				return;
+			}
+		}
+		saveOutcome( outcome );
+	};
+
+	const saveOutcome = ( outcome ) => {
+		setBusy( true );
+		setSuggestionOutcome( postId, item.id, outcome )
+			.catch( ( err ) => createErrorNotice( errorMessage( err, __( 'Could not update the status.', 'erdo-draft-links' ) ), { type: 'snackbar' } ) )
+			.finally( () => setBusy( false ) );
+	};
+
 	const toggleResolved = () => {
+		if ( item.outcome ) {
+			saveOutcome( '' );
+			return;
+		}
 		setBusy( true );
 		setFeedbackStatus( postId, item.id, resolved ? 'in_progress' : 'completed' )
 			.catch( ( err ) => createErrorNotice( errorMessage( err, __( 'Could not update the status.', 'erdo-draft-links' ) ), { type: 'snackbar' } ) )
@@ -71,14 +108,45 @@ function FeedbackItem( { postId, item, ai } ) {
 				{ item.author_name }
 				{ item.link_label && <span className="erdo-dl-fb__via"> · { item.link_label }</span> }
 			</div>
+			{ item.suggestion ? (
+				<div className="erdo-dl-suggest">
+					<del>{ item.quote }</del>
+					<ins>{ item.suggestion }</ins>
+				</div>
+			) : (
+				item.quote && <blockquote className="erdo-dl-quote">{ item.quote }</blockquote>
+			) }
 			{ item.message && <p className="erdo-dl-fb__message">{ item.message }</p> }
+			{ ( item.client_info || ( link && item.selector ) ) && (
+				<p className="erdo-dl-fb__device">
+					{ [ item.client_info, item.viewport.replace( 'x', ' × ' ) ].filter( Boolean ).join( ' · ' ) }
+					{ link && item.selector && link.url && (
+						<a href={ `${ link.url }#erdo-note-${ item.id }` } target="_blank" rel="noreferrer">
+							{ __( 'Show on page', 'erdo-draft-links' ) }
+						</a>
+					) }
+				</p>
+			) }
+			{ item.suggestion && ! item.outcome && ! resolved && (
+				<div className="erdo-dl-fb__buttons">
+					<Button variant="primary" size="compact" onClick={ () => decide( 'accepted' ) } disabled={ busy }>
+						{ __( 'Use this text', 'erdo-draft-links' ) }
+					</Button>
+					<Button variant="tertiary" size="compact" onClick={ () => decide( 'declined' ) } disabled={ busy }>
+						{ __( 'Decline', 'erdo-draft-links' ) }
+					</Button>
+				</div>
+			) }
+			{ item.outcome && (
+				<p className="erdo-dl-fb__device">{ 'accepted' === item.outcome ? __( 'Accepted', 'erdo-draft-links' ) : __( 'Declined', 'erdo-draft-links' ) }</p>
+			) }
 			{ translation && (
 				<p className="erdo-dl-fb__translation">
 					<span>{ __( 'Translation', 'erdo-draft-links' ) }</span>
 					{ translation }
 				</p>
 			) }
-			{ ai.available && item.message && ! translation && (
+			{ ai.available && item.message && ! item.is_internal && ! translation && (
 				<Button variant="link" className="erdo-dl-fb__ai-link" onClick={ () => runAi( 'translate', setTranslation ) } isBusy={ 'translate' === aiBusy } disabled={ !! aiBusy }>
 					{ __( 'Translate', 'erdo-draft-links' ) }
 				</Button>
@@ -89,7 +157,9 @@ function FeedbackItem( { postId, item, ai } ) {
 					{ item.replies.map( ( r ) => (
 						<li key={ r.id } className={ r.is_staff ? 'is-staff' : '' }>
 							<span className="erdo-dl-fb__author">{ r.author_name }</span>
-							<span className="erdo-dl-fb__when"> · { relative( r.created_at ) }</span>
+							<span className="erdo-dl-fb__when">
+								{ ' · ' + relative( r.created_at ) + ( r.is_internal && ! item.is_internal ? ' · ' + __( 'Team only', 'erdo-draft-links' ) : '' ) }
+							</span>
 							<p className="erdo-dl-fb__message">{ r.message }</p>
 						</li>
 					) ) }
@@ -102,12 +172,19 @@ function FeedbackItem( { postId, item, ai } ) {
 						__nextHasNoMarginBottom
 						label={ __( 'Reply', 'erdo-draft-links' ) }
 						hideLabelFromVision
-						help={ __( 'The reviewer sees your reply the next time they open the link.', 'erdo-draft-links' ) }
+						help={
+							internal || item.is_internal
+								? __( 'Only your team sees this.', 'erdo-draft-links' )
+								: __( 'The reviewer sees your reply on the page, and by email if they left their address.', 'erdo-draft-links' )
+						}
 						value={ reply }
 						onChange={ setReply }
 						rows={ 3 }
 					/>
-					{ ai.available && item.message && (
+					{ ! item.is_internal && (
+						<CheckboxControl __nextHasNoMarginBottom label={ __( 'Team only', 'erdo-draft-links' ) } checked={ internal } onChange={ setInternal } />
+					) }
+					{ ! item.is_internal && ai.available && item.message && (
 						<Button
 							variant="link"
 							icon={ sparkIcon }
@@ -207,6 +284,56 @@ function TaskSummary( { postId, items } ) {
 	);
 }
 
+/** A note for colleagues, never shown to reviewers. */
+function TeamNote( { postId } ) {
+	const { addTeamNote } = useDispatch( store );
+	const { createErrorNotice } = useDispatch( noticesStore );
+	const [ open, setOpen ] = useState( false );
+	const [ text, setText ] = useState( '' );
+	const [ busy, setBusy ] = useState( false );
+
+	const save = () => {
+		setBusy( true );
+		addTeamNote( postId, text )
+			.then( () => {
+				setText( '' );
+				setOpen( false );
+			} )
+			.catch( ( err ) => createErrorNotice( errorMessage( err, __( 'Could not save the note.', 'erdo-draft-links' ) ), { type: 'snackbar' } ) )
+			.finally( () => setBusy( false ) );
+	};
+
+	if ( ! open ) {
+		return (
+			<Button variant="tertiary" size="compact" className="erdo-dl-team-note" onClick={ () => setOpen( true ) }>
+				{ __( 'Add a team note', 'erdo-draft-links' ) }
+			</Button>
+		);
+	}
+	return (
+		<div className="erdo-dl-fb__reply">
+			<TextareaControl
+				__nextHasNoMarginBottom
+				label={ __( 'Team note', 'erdo-draft-links' ) }
+				help={ __( 'Only people who can edit this post see it.', 'erdo-draft-links' ) }
+				value={ text }
+				rows={ 3 }
+				onChange={ setText }
+			/>
+			<div className="erdo-dl-fb__buttons">
+				<Button variant="primary" size="compact" onClick={ save } isBusy={ busy } disabled={ busy || ! text.trim() }>
+					{ __( 'Save note', 'erdo-draft-links' ) }
+				</Button>
+				<Button variant="tertiary" size="compact" onClick={ () => setOpen( false ) }>
+					{ __( 'Cancel', 'erdo-draft-links' ) }
+				</Button>
+			</div>
+		</div>
+	);
+}
+
+const REFRESH_EVERY = 30000;
+
 /**
  * All feedback on this post across every share link, newest first, with
  * replies and resolve/reopen. Open items are shown first; resolved ones
@@ -242,6 +369,19 @@ export default function FeedbackSidebar() {
 		}
 	}, [ isOpen, postId ] );
 
+	// New comments appear by themselves while the sidebar is open.
+	useEffect( () => {
+		if ( ! isOpen || ! postId || isNew ) {
+			return;
+		}
+		const timer = setInterval( () => {
+			if ( 'visible' === document.visibilityState ) {
+				fetchFeedback( postId ).catch( () => {} );
+			}
+		}, REFRESH_EVERY );
+		return () => clearInterval( timer );
+	}, [ isOpen, postId, isNew ] );
+
 	const open = items.filter( ( i ) => 'completed' !== i.status || 'approval' === i.type );
 	const resolved = items.filter( ( i ) => 'completed' === i.status && 'approval' !== i.type );
 	const title = __( 'Client feedback', 'erdo-draft-links' );
@@ -254,6 +394,7 @@ export default function FeedbackSidebar() {
 			<PluginSidebar name={ SIDEBAR } title={ title } icon={ commentIcon } className="erdo-dl-feedback">
 				<PanelBody>
 					<ReviewBadge review={ review } />
+					{ ! isNew && loaded && <TeamNote postId={ postId } /> }
 					{ isNew && <p className="erdo-dl-hint">{ __( 'Save the draft and share a link to start collecting feedback.', 'erdo-draft-links' ) }</p> }
 					{ ! isNew && ! loaded && <Spinner /> }
 					{ loaded && 0 === items.length && (
@@ -261,7 +402,7 @@ export default function FeedbackSidebar() {
 							{ __( 'No feedback yet. Reviewers can comment, pin notes on the page, approve or request changes from the share link.', 'erdo-draft-links' ) }
 						</p>
 					) }
-					{ ai.available && open.some( ( i ) => 'approval' !== i.type ) && <TaskSummary postId={ postId } items={ items } /> }
+					{ ai.available && open.some( ( i ) => ! [ 'approval', 'internal' ].includes( i.type ) ) && <TaskSummary postId={ postId } items={ items } /> }
 					{ open.length > 0 && (
 						<ul className="erdo-dl-fb-list">
 							{ open.map( ( item ) => (

@@ -9,7 +9,7 @@ defined( 'ABSPATH' ) || exit;
 class Erdo_Draft_Links_Notifications {
 
 	public function first_view( object $link ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 
 		$this->send(
 			'first_view',
@@ -29,30 +29,66 @@ class Erdo_Draft_Links_Notifications {
 		);
 	}
 
-	public function feedback( object $link, string $name, string $message ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+	/**
+	 * New comments, notes, suggestions and replies — one or several at once.
+	 *
+	 * @param object[] $rows Feedback rows, oldest first.
+	 */
+	public function feedback( object $link, array $rows ): void {
+		if ( ! $rows ) {
+			return;
+		}
+		$post_title = $this->title( (int) $link->post_id );
+		$count      = count( $rows );
 
 		$this->send(
 			'feedback',
 			$link,
-			sprintf(
+			1 === $count
 				/* translators: %s: post title */
-				__( 'New feedback on draft preview: %s', 'erdo-draft-links' ),
-				$post_title
-			),
-			sprintf(
-				/* translators: 1: commenter name, 2: post title, 3: feedback message, 4: admin URL to manage feedback */
-				__( "%1\$s left feedback on the draft preview of \"%2\$s\":\n\n%3\$s\n\nManage feedback: %4\$s", 'erdo-draft-links' ),
-				$name,
-				$post_title,
-				$message,
+				? sprintf( __( 'New feedback on draft preview: %s', 'erdo-draft-links' ), $post_title )
+				/* translators: 1: number of comments, 2: post title */
+				: sprintf( _n( '%1$d new comment on draft preview: %2$s', '%1$d new comments on draft preview: %2$s', $count, 'erdo-draft-links' ), $count, $post_title ),
+			$this->describe_rows( $rows ) . "\n\n" . sprintf(
+				/* translators: %s: admin URL to manage feedback */
+				__( 'Manage feedback: %s', 'erdo-draft-links' ),
 				Erdo_Draft_Links_Admin_Pages::url( 'feedback', array( 'post_id' => (int) $link->post_id ) )
 			)
 		);
 	}
 
-	public function review( object $link, string $status, string $name, string $message ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+	/**
+	 * Plain-text list of feedback for emails.
+	 *
+	 * @param object[] $rows
+	 */
+	private function describe_rows( array $rows ): string {
+		$parts = array();
+		foreach ( $rows as $row ) {
+			$quote = (string) ( $row->quote ?? '' );
+			if ( (int) $row->parent_id > 0 ) {
+				/* translators: %s: reviewer name */
+				$head = sprintf( __( '%s replied:', 'erdo-draft-links' ), $row->author_name );
+			} elseif ( '' !== (string) ( $row->suggestion ?? '' ) ) {
+				/* translators: 1: reviewer name, 2: current text, 3: suggested text */
+				$head = sprintf( __( '%1$s suggests changing “%2$s” to “%3$s”', 'erdo-draft-links' ), $row->author_name, $quote, $row->suggestion );
+			} elseif ( '' !== $quote ) {
+				/* translators: 1: reviewer name, 2: text on the page the note is about */
+				$head = sprintf( __( '%1$s about “%2$s”:', 'erdo-draft-links' ), $row->author_name, $quote );
+			} else {
+				/* translators: %s: reviewer name */
+				$head = sprintf( __( '%s wrote:', 'erdo-draft-links' ), $row->author_name );
+			}
+			$parts[] = trim( $head . "\n" . $row->message );
+		}
+		return implode( "\n\n", $parts );
+	}
+
+	/**
+	 * @param object[] $comments Comments left before the decision that weren't emailed yet.
+	 */
+	public function review( object $link, string $status, string $name, string $message, array $comments = array() ): void {
+		$post_title = $this->title( (int) $link->post_id );
 		$approved   = Erdo_Draft_Links_DB::REVIEW_APPROVED === $status;
 
 		$subject = $approved
@@ -70,6 +106,9 @@ class Erdo_Draft_Links_Notifications {
 		if ( '' !== $message ) {
 			$body .= "\n\n" . $message;
 		}
+		if ( $comments ) {
+			$body .= "\n\n" . __( 'Comments left with it:', 'erdo-draft-links' ) . "\n\n" . $this->describe_rows( $comments );
+		}
 		$edit_link = get_edit_post_link( (int) $link->post_id, 'raw' );
 		if ( $edit_link ) {
 			/* translators: %s: URL of the post editor */
@@ -80,7 +119,7 @@ class Erdo_Draft_Links_Notifications {
 	}
 
 	public function link_requested( object $link ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 
 		$this->send(
 			'link_requested',
@@ -101,7 +140,7 @@ class Erdo_Draft_Links_Notifications {
 	}
 
 	public function expiring( object $link ): void {
-		$post_title = get_the_title( (int) $link->post_id );
+		$post_title = $this->title( (int) $link->post_id );
 		$expires    = strtotime( $link->expires_at . ' UTC' );
 
 		$body = sprintf(
@@ -136,12 +175,13 @@ class Erdo_Draft_Links_Notifications {
 	/**
 	 * Tells a reviewer who left their email that someone replied to them.
 	 *
-	 * @param object $item  The reviewer's top-level feedback item.
+	 * @param string $email The reviewer's address.
+	 * @param object $item  The top-level feedback item of the conversation.
 	 * @param object $reply The reply row.
 	 * @param string $url   Their review link, or '' if it no longer opens.
 	 */
-	public function reply_to_visitor( object $item, object $reply, string $url ): void {
-		$post_title = get_the_title( (int) $item->post_id );
+	public function reply_to_visitor( string $email, object $item, object $reply, string $url ): void {
+		$post_title = $this->title( (int) $item->post_id );
 
 		$body = sprintf(
 			/* translators: 1: name of the person who replied, 2: post title, 3: reply text */
@@ -156,11 +196,66 @@ class Erdo_Draft_Links_Notifications {
 		}
 
 		wp_mail(
-			(string) $item->author_email,
+			$email,
 			/* translators: %s: post title */
 			sprintf( __( 'New reply about "%s"', 'erdo-draft-links' ), $post_title ),
 			$body
 		);
+	}
+
+	/**
+	 * Sends a share link to a reviewer on behalf of an editor.
+	 */
+	public function invite( object $link, string $email, string $url, string $message, WP_User $sender ): bool {
+		$post_title = $this->title( (int) $link->post_id );
+		$parts      = array(
+			'' !== $message
+				? $message
+				/* translators: 1: sender name, 2: post title */
+				: sprintf( __( '%1$s would like your feedback on "%2$s".', 'erdo-draft-links' ), $sender->display_name, $post_title ),
+			/* translators: %s: share link */
+			sprintf( __( 'Open it here: %s', 'erdo-draft-links' ), $url ),
+			$this->review_help( $link ),
+		);
+
+		return wp_mail(
+			$email,
+			/* translators: %s: post title */
+			sprintf( __( 'Please review: %s', 'erdo-draft-links' ), $post_title ),
+			implode( "\n\n", $parts ),
+			array( 'Reply-To: ' . str_replace( array( '"', ',', '<', '>', "\r", "\n" ), '', $sender->display_name ) . ' <' . $sender->user_email . '>' )
+		);
+	}
+
+	public function remind_reviewer( object $link, string $url ): void {
+		$post_title = $this->title( (int) $link->post_id );
+		wp_mail(
+			(string) $link->invited_email,
+			/* translators: %s: post title */
+			sprintf( __( 'Reminder: please review %s', 'erdo-draft-links' ), $post_title ),
+			implode(
+				"\n\n",
+				array(
+					/* translators: %s: post title */
+					sprintf( __( '"%s" is still waiting for your feedback.', 'erdo-draft-links' ), $post_title ),
+					/* translators: %s: share link */
+					sprintf( __( 'Open it here: %s', 'erdo-draft-links' ), $url ),
+					$this->review_help( $link ),
+				)
+			)
+		);
+	}
+
+	private function review_help( object $link ): string {
+		$help = __( 'You don’t need an account. Use the bar at the bottom of the page to comment, point at something on the page, and approve or request changes.', 'erdo-draft-links' );
+		if ( $link->expires_at ) {
+			/* translators: %s: date and time */
+			$help .= ' ' . sprintf( __( 'The link works until %s.', 'erdo-draft-links' ), wp_date( get_option( 'date_format' ) . ' ' . get_option( 'time_format' ), strtotime( $link->expires_at . ' UTC' ) ) );
+		}
+		if ( '' !== (string) $link->password_hash ) {
+			$help .= ' ' . __( 'You will be asked for a password, which you get separately.', 'erdo-draft-links' );
+		}
+		return $help;
 	}
 
 	/**
@@ -201,6 +296,58 @@ class Erdo_Draft_Links_Notifications {
 		if ( $to ) {
 			wp_mail( $to, $subject, $body );
 		}
+		$this->post_to_webhook( $event, $link, $subject, $body );
+	}
+
+	/**
+	 * Slack incoming webhooks and most automation tools accept this format.
+	 */
+	private function post_to_webhook( string $event, object $link, string $subject, string $body ): void {
+		$url = (string) Erdo_Draft_Links_Settings::get( 'webhook_url' );
+		if ( '' === $url ) {
+			return;
+		}
+		$escape = static fn( string $text ): string => str_replace( array( '&', '<', '>' ), array( '&amp;', '&lt;', '&gt;' ), $text );
+
+		/**
+		 * Filters the JSON body sent to the webhook.
+		 *
+		 * @param array  $payload `text` is what Slack shows.
+		 * @param string $event   One of Erdo_Draft_Links_Settings::EVENTS.
+		 * @param object $link    The link row.
+		 */
+		$payload = (array) apply_filters(
+			'erdo_draft_links_webhook_payload',
+			array(
+				'text'    => '*' . $escape( $subject ) . "*\n" . $escape( $body ),
+				'event'   => $event,
+				'post_id' => (int) $link->post_id,
+				'link_id' => (int) $link->id,
+			),
+			$event,
+			$link
+		);
+
+		// Only public addresses (wp_safe_remote_post), and never hold up the reviewer's request.
+		wp_safe_remote_post(
+			$url,
+			array(
+				'timeout'  => 5,
+				'blocking' => false,
+				'headers'  => array( 'Content-Type' => 'application/json; charset=utf-8' ),
+				'body'     => wp_json_encode( $payload ),
+			)
+		);
+	}
+
+	/**
+	 * The title as typed. get_the_title() is meant for HTML: it would put
+	 * "&#8217;" and a "Private:" prefix into plain-text subjects.
+	 */
+	private function title( int $post_id ): string {
+		$post  = get_post( $post_id );
+		$title = $post ? trim( html_entity_decode( wp_strip_all_tags( (string) $post->post_title ), ENT_QUOTES | ENT_HTML5, 'UTF-8' ) ) : '';
+		return '' !== $title ? $title : __( '(no title)', 'erdo-draft-links' );
 	}
 
 	private function label( object $link ): string {

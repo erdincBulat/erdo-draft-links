@@ -2,6 +2,7 @@ import { useState } from '@wordpress/element';
 import { useSelect, useDispatch } from '@wordpress/data';
 import * as data from '@wordpress/data';
 import { PluginDocumentSettingPanel } from '@wordpress/editor';
+import { store as editorStore } from '@wordpress/editor';
 import { store as noticesStore } from '@wordpress/notices';
 import { Button, SelectControl, TextControl, Spinner } from '@wordpress/components';
 import { __, _n, sprintf } from '@wordpress/i18n';
@@ -17,8 +18,8 @@ import ChangesNote from './ChangesNote';
  * defaults and copies it; "Link options" reveals label/expiry/password/limit.
  */
 export default function SharePanel() {
-	const { postId, isNew } = usePostContext();
-	const { links, loaded, review, openCount } = useSelect(
+	const { postId, isNew, isPublished } = usePostContext();
+	const { links, loaded, review, openCount, hasPending } = useSelect(
 		( select ) => {
 			const s = select( store );
 			return {
@@ -26,12 +27,17 @@ export default function SharePanel() {
 				loaded: s.hasLoadedLinks( postId ),
 				review: s.getReview( postId ),
 				openCount: s.getOpenCount( postId ),
+				hasPending: s.hasPending( postId ),
 			};
 		},
 		[ postId ]
 	);
 	const ai = useAiStatus();
+	const isDirty = useSelect( ( select ) => select( editorStore ).isEditedPostDirty(), [] );
+	const { autosave } = useDispatch( editorStore );
 	const { generateLink } = useDispatch( store );
+	// Edits to a published post that visitors don't see yet.
+	const canSharePending = isPublished && ( isDirty || hasPending );
 	const { createSuccessNotice, createErrorNotice } = useDispatch( noticesStore );
 
 	const [ showOptions, setShowOptions ] = useState( false );
@@ -42,7 +48,7 @@ export default function SharePanel() {
 	const [ maxViews, setMaxViews ] = useState( '' );
 	const [ busy, setBusy ] = useState( false );
 
-	const create = async () => {
+	const create = async ( source = '' ) => {
 		const request = showOptions
 			? { label, expiry, custom_expiry: customExpiry, password, max_views: parseInt( maxViews, 10 ) || 0 }
 			: { expiry: settings.defaultExpiry };
@@ -54,7 +60,10 @@ export default function SharePanel() {
 
 		setBusy( true );
 		try {
-			const link = await generateLink( postId, request );
+			if ( 'pending' === source && isDirty ) {
+				await autosave();
+			}
+			const link = await generateLink( postId, { ...request, source } );
 			const copied = await copyText( link.url );
 			createSuccessNotice(
 				copied
@@ -97,7 +106,9 @@ export default function SharePanel() {
 				</p>
 			) : (
 				<p className="erdo-dl-hint">
-					{ __( 'Anyone with the link can view this draft and leave feedback — no login needed.', 'erdo-draft-links' ) }
+					{ canSharePending
+						? __( 'You have changes that aren’t published yet. Share them for review before they go live, or share the page as it is now.', 'erdo-draft-links' )
+						: __( 'Anyone with the link can view this draft and leave feedback — no login needed.', 'erdo-draft-links' ) }
 				</p>
 			) }
 
@@ -154,8 +165,13 @@ export default function SharePanel() {
 			) }
 
 			<div className="erdo-dl-create">
-				<Button variant="primary" onClick={ create } isBusy={ busy } disabled={ busy || isNew } __next40pxDefaultSize>
-					{ __( 'Create share link', 'erdo-draft-links' ) }
+				{ canSharePending && (
+					<Button variant="primary" onClick={ () => create( 'pending' ) } isBusy={ busy } disabled={ busy } __next40pxDefaultSize>
+						{ __( 'Share unpublished changes', 'erdo-draft-links' ) }
+					</Button>
+				) }
+				<Button variant={ canSharePending ? 'secondary' : 'primary' } onClick={ () => create() } isBusy={ busy && ! canSharePending } disabled={ busy || isNew } __next40pxDefaultSize>
+					{ canSharePending ? __( 'Share the live page', 'erdo-draft-links' ) : __( 'Create share link', 'erdo-draft-links' ) }
 				</Button>
 				{ ! isNew && (
 					<Button variant="tertiary" size="compact" onClick={ () => setShowOptions( ! showOptions ) } aria-expanded={ showOptions }>

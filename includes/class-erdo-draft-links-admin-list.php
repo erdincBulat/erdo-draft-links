@@ -16,6 +16,9 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 	private int $author_id;
 	private string $current_filter;
 
+	/** @var array{all: int, active: int, expired: int, revoked: int}|null */
+	private ?array $status_counts = null;
+
 	/** @var array<int, int> Open feedback per link id, for the current page. */
 	private array $open_counts = array();
 
@@ -69,6 +72,11 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 		);
 	}
 
+	private function status_counts(): array {
+		$this->status_counts ??= $this->db->get_links_status_counts( $this->author_id );
+		return $this->status_counts;
+	}
+
 	public function get_views(): array {
 		$labels = array(
 			'all'     => __( 'All', 'erdo-draft-links' ),
@@ -79,12 +87,7 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 
 		$views = array();
 		foreach ( $labels as $key => $label ) {
-			$count = $this->db->get_links_count(
-				array(
-					'status'    => $key,
-					'author_id' => $this->author_id,
-				)
-			);
+			$count = $this->status_counts()[ $key ];
 			if ( 'all' !== $key && 0 === $count ) {
 				continue;
 			}
@@ -163,6 +166,9 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 				esc_html__( 'Turn off', 'erdo-draft-links' )
 			);
 		}
+		if ( ! $item->is_active && $post ) {
+			$actions['restore'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $this->action_url( 'erdo_draft_link_restore', $item ) ), esc_html__( 'Turn on again', 'erdo-draft-links' ) );
+		}
 		$actions['delete'] = sprintf(
 			'<a href="%1$s" class="submitdelete" onclick="return confirm(\'%2$s\')">%3$s</a>',
 			esc_url( $this->action_url( 'erdo_draft_link_delete', $item ) ),
@@ -179,6 +185,9 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 			: '<span class="erdo-dl-muted">' . esc_html__( 'Untitled link', 'erdo-draft-links' ) . '</span>';
 
 		$notes = array();
+		if ( Erdo_Draft_Links_DB::SOURCE_PENDING === $item->source ) {
+			$notes[] = esc_html__( 'Unpublished changes', 'erdo-draft-links' );
+		}
 		if ( '' !== (string) $item->password_hash ) {
 			$notes[] = '<span class="dashicons dashicons-lock" aria-hidden="true"></span>' . esc_html__( 'Password', 'erdo-draft-links' );
 		}
@@ -188,6 +197,10 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 		}
 		if ( $notes ) {
 			$out .= '<span class="erdo-dl-cell-sub">' . implode( ' · ', $notes ) . '</span>';
+		}
+		if ( '' !== (string) $item->invited_email ) {
+			/* translators: %s: email address */
+			$out .= '<span class="erdo-dl-cell-sub">' . esc_html( sprintf( __( 'Sent to %s', 'erdo-draft-links' ), $item->invited_email ) ) . '</span>';
 		}
 		return $out;
 	}
@@ -317,7 +330,7 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 
 		$this->set_pagination_args(
 			array(
-				'total_items' => $this->db->get_links_count( $query ),
+				'total_items' => '' === trim( $query['search'] ) && isset( $this->status_counts()[ $query['status'] ] ) ? $this->status_counts()[ $query['status'] ] : $this->db->get_links_count( $query ),
 				'per_page'    => $per_page,
 			)
 		);
@@ -326,5 +339,6 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 
 		$this->items       = $this->db->get_links_paginated( $this->get_pagenum(), $per_page, $query );
 		$this->open_counts = $this->db->count_open_feedback_by_link( wp_list_pluck( $this->items, 'id' ) );
+		_prime_post_caches( array_map( 'intval', wp_list_pluck( $this->items, 'post_id' ) ), false, false );
 	}
 }

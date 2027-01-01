@@ -63,6 +63,45 @@ class Erdo_Draft_Links_Feedback_Api {
 						'required'          => true,
 						'sanitize_callback' => 'sanitize_textarea_field',
 					),
+					// Only the team sees an internal reply.
+					'internal' => array(
+						'type'    => 'boolean',
+						'default' => false,
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			$namespace,
+			'/posts/(?P<post_id>\d+)/notes',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'rest_add_note' ),
+				'permission_callback' => array( $this, 'can_edit_post' ),
+				'args'                => $post_arg + array(
+					'message' => array(
+						'type'              => 'string',
+						'required'          => true,
+						'sanitize_callback' => 'sanitize_textarea_field',
+					),
+				),
+			)
+		);
+
+		register_rest_route(
+			$namespace,
+			'/posts/(?P<post_id>\d+)/feedback/(?P<id>\d+)/suggestion',
+			array(
+				'methods'             => WP_REST_Server::CREATABLE,
+				'callback'            => array( $this, 'rest_suggestion' ),
+				'permission_callback' => array( $this, 'can_edit_post' ),
+				'args'                => $item_args + array(
+					'outcome' => array(
+						'type'     => 'string',
+						'required' => true,
+						'enum'     => array( 'accepted', 'declined', '' ),
+					),
 				),
 			)
 		);
@@ -125,7 +164,7 @@ class Erdo_Draft_Links_Feedback_Api {
 		}
 
 		$user     = wp_get_current_user();
-		$reply_id = $this->db->add_reply( $item, (int) $user->ID, $user->display_name, $message );
+		$reply_id = $this->db->add_reply( $item, (int) $user->ID, $user->display_name, $message, '', (bool) $request->get_param( 'internal' ) );
 		if ( ! $reply_id ) {
 			return new WP_Error( 'erdo_reply_failed', __( 'Could not save the reply. Please try again.', 'erdo-draft-links' ), array( 'status' => 500 ) );
 		}
@@ -162,6 +201,58 @@ class Erdo_Draft_Links_Feedback_Api {
 	}
 
 	/**
+	 * A note for colleagues. Reviewers never see it and nobody is emailed.
+	 *
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function rest_add_note( WP_REST_Request $request ) {
+		$message = mb_substr( trim( (string) $request->get_param( 'message' ) ), 0, 5000 );
+		if ( '' === $message ) {
+			return new WP_Error( 'erdo_missing_message', __( 'Write a note first.', 'erdo-draft-links' ), array( 'status' => 400 ) );
+		}
+		$user = wp_get_current_user();
+		$id   = $this->db->add_feedback(
+			(int) $request->get_param( 'post_id' ),
+			0,
+			$user->display_name,
+			$message,
+			array(
+				'type'        => Erdo_Draft_Links_DB::FEEDBACK_TYPE_INTERNAL,
+				'user_id'     => (int) $user->ID,
+				'is_internal' => true,
+			)
+		);
+		if ( ! $id ) {
+			return new WP_Error( 'erdo_note_failed', __( 'Could not save the note. Please try again.', 'erdo-draft-links' ), array( 'status' => 500 ) );
+		}
+		return new WP_REST_Response( $this->item_to_response( $this->db->get_feedback_by_id( $id ), array(), array() ), 201 );
+	}
+
+	/**
+	 * @return WP_REST_Response|WP_Error
+	 */
+	public function rest_suggestion( WP_REST_Request $request ) {
+		$item = $this->find_item( $request );
+		if ( is_wp_error( $item ) ) {
+			return $item;
+		}
+		if ( Erdo_Draft_Links_DB::FEEDBACK_TYPE_SUGGESTION !== $item->type ) {
+			return new WP_Error( 'erdo_not_suggestion', __( 'This feedback is not a text suggestion.', 'erdo-draft-links' ), array( 'status' => 400 ) );
+		}
+		$this->db->set_suggestion_outcome( (int) $item->id, (string) $request->get_param( 'outcome' ) );
+		$item = $this->db->get_feedback_by_id( (int) $item->id );
+
+		return new WP_REST_Response(
+			array(
+				'status'     => (string) $item->status,
+				'outcome'    => (string) $item->outcome,
+				'open_count' => $this->db->count_open_feedback( (int) $item->post_id ),
+			),
+			200
+		);
+	}
+
+	/**
 	 * A top-level item that belongs to the post in the route — so edit_post on
 	 * one post can't be used to touch feedback on another.
 	 *
@@ -180,6 +271,7 @@ class Erdo_Draft_Links_Feedback_Api {
 	 */
 	private function link_labels( array $items ): array {
 		$labels = array();
+		$this->db->prime_links( wp_list_pluck( $items, 'link_id' ) );
 		foreach ( array_unique( array_map( 'intval', wp_list_pluck( $items, 'link_id' ) ) ) as $link_id ) {
 			$link              = $link_id ? $this->db->get_link_by_id( $link_id ) : null;
 			$labels[ $link_id ] = $link && '' !== (string) $link->label ? (string) $link->label : '';
@@ -198,6 +290,12 @@ class Erdo_Draft_Links_Feedback_Api {
 			'link_id'      => (int) $item->link_id,
 			'link_label'   => $labels[ (int) $item->link_id ] ?? '',
 			'selector'     => null !== $item->selector ? (string) $item->selector : null,
+			'quote'        => null !== $item->quote ? (string) $item->quote : null,
+			'suggestion'   => null !== $item->suggestion ? (string) $item->suggestion : null,
+			'outcome'      => (string) $item->outcome,
+			'viewport'     => (string) $item->viewport,
+			'client_info'  => (string) $item->client_info,
+			'is_internal'  => (bool) (int) $item->is_internal,
 			'created_at'   => $this->iso( $item->created_at ),
 			'replies'      => array_map( array( $this, 'reply_to_response' ), $replies ),
 		);
@@ -211,6 +309,7 @@ class Erdo_Draft_Links_Feedback_Api {
 			'id'          => (int) $reply->id,
 			'author_name' => (string) $reply->author_name,
 			'is_staff'    => (int) $reply->user_id > 0,
+			'is_internal' => (bool) (int) $reply->is_internal,
 			'message'     => (string) $reply->message,
 			'created_at'  => $this->iso( $reply->created_at ),
 		);

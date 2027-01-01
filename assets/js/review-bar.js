@@ -31,6 +31,7 @@
 		items: [],
 		review: null,
 		loaded: false,
+		closed: false,
 		panelOpen: false,
 		picking: false,
 		collapsed: readStore( COLLAPSE_KEY ) === '1'
@@ -235,7 +236,7 @@
 	var info = h(
 		'div',
 		{ class: 'bar__info' },
-		h( 'span', { class: 'badge', text: settings.isPublished ? i18n.preview : i18n.draftPreview } ),
+		h( 'span', { class: 'badge', text: settings.isPending ? i18n.pendingPreview : settings.isPublished ? i18n.preview : i18n.draftPreview } ),
 		h( 'span', { class: 'site', text: settings.site } ),
 		settings.expiresAt ? h( 'span', { class: 'expiry', text: sprintf( i18n.expires, relative( settings.expiresAt ) ) } ) : null,
 		chipEl
@@ -334,6 +335,11 @@
 	function identityFields( uid ) {
 		var reviewer = getReviewer();
 		var wrap = h( 'div', { class: 'identity' } );
+		var needsEmail = settings.requireEmail;
+
+		if ( reviewer && needsEmail && ! reviewer.email ) {
+			reviewer = null;
+		}
 
 		if ( reviewer ) {
 			wrap.appendChild(
@@ -363,8 +369,8 @@
 				h(
 					'label',
 					{ class: 'field' },
-					h( 'span', { text: i18n.yourEmail } ),
-					h( 'input', { type: 'email', name: 'email', maxlength: '100', autocomplete: 'email', 'aria-describedby': uid + '-email-help' } )
+					h( 'span', { text: needsEmail ? i18n.yourEmailRequired : i18n.yourEmail } ),
+					h( 'input', { type: 'email', name: 'email', maxlength: '100', autocomplete: 'email', required: needsEmail, 'aria-describedby': uid + '-email-help' } )
 				)
 			)
 		);
@@ -376,16 +382,21 @@
 	 * @return {{name: string, email: string}|null} null after flagging the empty name field.
 	 */
 	function readIdentity( form ) {
+		var nameInput = form.querySelector( 'input[name="name"]' );
 		var saved = getReviewer();
-		if ( saved ) {
+		if ( saved && ! nameInput ) {
 			return saved;
 		}
-		var nameInput = form.querySelector( 'input[name="name"]' );
 		var emailInput = form.querySelector( 'input[name="email"]' );
 		var name = nameInput ? nameInput.value.trim() : '';
 		if ( ! name ) {
 			nameInput.setAttribute( 'aria-invalid', 'true' );
 			nameInput.focus();
+			return null;
+		}
+		if ( settings.requireEmail && ( ! emailInput.value.trim() || ! emailInput.validity.valid ) ) {
+			emailInput.setAttribute( 'aria-invalid', 'true' );
+			emailInput.focus();
 			return null;
 		}
 		var reviewer = { name: name, email: emailInput && emailInput.validity.valid ? emailInput.value.trim() : '' };
@@ -402,15 +413,24 @@
 	// Comments panel
 	// ------------------------------------------------------------------
 
+	function isPinned( item ) {
+		return !! item.selector;
+	}
+
 	function noteNumber( item ) {
-		var notes = state.items.filter( function ( i ) {
-			return 'annotation' === i.type;
-		} );
+		var notes = state.items.filter( isPinned );
 		return notes.indexOf( item ) + 1;
 	}
 
 	function renderComposer() {
 		composer.textContent = '';
+		if ( state.closed ) {
+			composer.appendChild( h( 'p', { class: 'help closed', text: i18n.closed } ) );
+			composer.onsubmit = function ( event ) {
+				event.preventDefault();
+			};
+			return;
+		}
 		var textarea = h( 'textarea', { name: 'message', rows: '3', maxlength: '5000', placeholder: i18n.commentPlaceholder, 'aria-label': i18n.commentLabel, required: true } );
 		var submit = h( 'button', { type: 'submit', class: 'btn primary', text: i18n.send } );
 
@@ -463,18 +483,23 @@
 	function renderItem( item ) {
 		var tags = h( 'div', { class: 'tags' } );
 
-		if ( 'annotation' === item.type ) {
+		if ( isPinned( item ) ) {
 			tags.appendChild(
 				h( 'button', { type: 'button', class: 'tag tag--note', text: sprintf( i18n.noteN, noteNumber( item ) ), title: i18n.showOnPage, onclick: function () {
 					showOnPage( item );
 				} } )
 			);
+		}
+		if ( 'suggestion' === item.type ) {
+			tags.appendChild( h( 'span', { class: 'tag tag--note', text: i18n.suggestItem } ) );
 		} else if ( 'approval' === item.type ) {
 			tags.appendChild( h( 'span', { class: 'tag tag--approved', text: i18n.approvedItem } ) );
 		} else if ( 'changes_requested' === item.type ) {
 			tags.appendChild( h( 'span', { class: 'tag tag--changes', text: i18n.changesItem } ) );
 		}
-		if ( 'completed' === item.status && 'approval' !== item.type ) {
+		if ( item.outcome ) {
+			tags.appendChild( h( 'span', { class: 'tag ' + ( 'accepted' === item.outcome ? 'tag--approved' : 'tag--resolved' ), text: 'accepted' === item.outcome ? i18n.accepted : i18n.declined } ) );
+		} else if ( 'completed' === item.status && 'approval' !== item.type ) {
 			tags.appendChild( h( 'span', { class: 'tag tag--resolved', text: i18n.resolved } ) );
 		}
 
@@ -493,9 +518,16 @@
 				h( 'time', { datetime: item.created_at, text: relative( item.created_at ) } )
 			),
 			tags.childNodes.length ? tags : null,
+			item.suggestion
+				? h( 'div', { class: 'suggest' }, h( 'del', { text: item.quote } ), h( 'ins', { text: item.suggestion } ) )
+				: item.quote ? h( 'blockquote', { class: 'quote', text: item.quote } ) : null,
 			item.message ? h( 'p', { class: 'message', text: item.message } ) : null,
 			item.replies && item.replies.length ? replies : null
 		);
+
+		if ( state.closed ) {
+			return li;
+		}
 
 		var replyBtn = h( 'button', { type: 'button', class: 'link', text: i18n.reply } );
 		replyBtn.addEventListener( 'click', function () {
@@ -787,16 +819,25 @@
 		if ( ! target ) {
 			return;
 		}
-		var rect = target.getBoundingClientRect();
-		var anchor = {
-			selector: selectorFor( target ),
-			x_percent: rect.width ? Math.min( 100, Math.max( 0, ( ( event.clientX - rect.left ) / rect.width ) * 100 ) ) : 0,
-			y_percent: rect.height ? Math.min( 100, Math.max( 0, ( ( event.clientY - rect.top ) / rect.height ) * 100 ) ) : 0
-		};
+		var anchor = anchorFor( target, event.clientX, event.clientY );
+		anchor.quote = textOf( target ).slice( 0, 300 );
 		cancelPicking();
 		moveHighlight( target );
 		openNoteForm( anchor, target, event.clientX, event.clientY );
 	} );
+
+	/** Where in the element a click was, in percent, so it survives resizing. */
+	function anchorFor( el, x, y ) {
+		var rect = el.getBoundingClientRect();
+		var percent = function ( offset, size ) {
+			return size ? Math.min( 100, Math.max( 0, ( offset / size ) * 100 ) ) : 0;
+		};
+		return {
+			selector: selectorFor( el ),
+			x_percent: percent( x - rect.left, rect.width ),
+			y_percent: percent( y - rect.top, rect.height )
+		};
+	}
 
 	function placeAt( el, x, y ) {
 		var margin = 12;
@@ -807,14 +848,76 @@
 		el.style.top = Math.min( Math.max( y, margin ), maxY ) + 'px';
 	}
 
+	function textOf( el ) {
+		// Not innerText: that follows text-transform ("BOOK NOW"), and the text
+		// has to match what is stored in the post.
+		var source = el;
+		if ( el.querySelector( 'br' ) ) {
+			source = el.cloneNode( true );
+			Array.prototype.forEach.call( source.querySelectorAll( 'br' ), function ( br ) {
+				br.replaceWith( '\u2028' );
+			} );
+		}
+		return ( source.textContent || '' ).replace( /[^\S\u2028]+/g, ' ' ).replace( / ?\u2028 ?/g, '\n' ).trim();
+	}
+
+	var TEXT_BLOCKS = 'p, h1, h2, h3, h4, h5, h6, li, a, button, td, th, dt, dd, figcaption, blockquote, label, summary, span, strong, em, div';
+
+	/**
+	 * The smallest whole piece of text around the click that can be rewritten:
+	 * a paragraph, heading, button… but not a container full of other blocks.
+	 */
+	function textBlock( target ) {
+		var inline = /^(STRONG|EM|B|I|U|SPAN|MARK|SMALL|CODE|SUB|SUP)$/;
+		var el = target;
+		while ( el && inline.test( el.tagName ) && el.parentElement && el.parentElement !== document.body && textOf( el.parentElement ).length <= 2000 && ! el.parentElement.querySelector( 'p, h1, h2, h3, h4, h5, h6, ul, ol, table, img, section, article' ) ) {
+			el = el.parentElement;
+		}
+		if ( ! el || ! el.matches( TEXT_BLOCKS ) || el.querySelector( 'p, h1, h2, h3, h4, h5, h6, ul, ol, table, img, video, iframe, section, article, form' ) ) {
+			return null;
+		}
+		var text = textOf( el );
+		return text && text.length <= 5000 ? el : null;
+	}
+
 	function openNoteForm( anchor, target, x, y ) {
 		lastFocus = noteBtn;
+		var block = textBlock( target );
+		var original = block ? textOf( block ) : '';
+		var blockAnchor = block ? anchorFor( block, x, y ) : null;
+		var suggesting = false;
 		var textarea = h( 'textarea', { rows: '3', maxlength: '5000', placeholder: i18n.notePlaceholder, 'aria-label': i18n.notePlaceholder, required: true } );
 		var submit = h( 'button', { type: 'submit', class: 'btn primary small', text: i18n.send } );
+		var newText = h( 'textarea', { rows: String( Math.min( 8, Math.max( 2, Math.ceil( original.length / 42 ) ) ) ), maxlength: '5000', 'aria-label': i18n.suggestLabel } );
+		newText.value = original;
+		var suggestField = h( 'label', { class: 'field', hidden: true }, h( 'span', { text: i18n.suggestLabel } ), newText );
+		var tabs = null;
+
+		if ( block ) {
+			var tabButtons = [ false, true ].map( function ( mode ) {
+				return h( 'button', { type: 'button', class: 'tab', text: mode ? i18n.suggestTab : i18n.commentTab, 'aria-pressed': mode ? 'false' : 'true', onclick: function () {
+					suggesting = mode;
+					suggestField.hidden = ! mode;
+					textarea.placeholder = mode ? i18n.suggestWhy : i18n.notePlaceholder;
+					textarea.setAttribute( 'aria-label', textarea.placeholder );
+					textarea.rows = mode ? 2 : 3;
+					tabButtons.forEach( function ( btn, index ) {
+						btn.setAttribute( 'aria-pressed', String( mode === !! index ) );
+					} );
+					moveHighlight( mode ? block : target );
+					placeAt( popover, x + 8, y + 8 );
+					( mode ? newText : textarea ).focus();
+				} } );
+			} );
+			tabs = h( 'div', { class: 'tabs', role: 'group', 'aria-label': i18n.addNote }, tabButtons[ 0 ], tabButtons[ 1 ] );
+		}
+
 		var form = h(
 			'form',
 			{ class: 'note-form', role: 'dialog', 'aria-label': i18n.addNote, novalidate: true },
+			tabs,
 			identityFields( 'note' ),
+			suggestField,
 			textarea,
 			h(
 				'div',
@@ -830,7 +933,13 @@
 		form.addEventListener( 'submit', function ( event ) {
 			event.preventDefault();
 			var message = textarea.value.trim();
-			if ( ! message ) {
+			var suggestion = newText.value.trim();
+			if ( suggesting && ( ! suggestion || suggestion === original ) ) {
+				notify( i18n.suggestSame, true );
+				newText.focus();
+				return;
+			}
+			if ( ! suggesting && ! message ) {
 				textarea.focus();
 				return;
 			}
@@ -838,11 +947,17 @@
 			if ( ! reviewer ) {
 				return;
 			}
+			if ( suggesting ) {
+				anchor = blockAnchor;
+				anchor.quote = original;
+			}
 			setBusy( submit, true );
 			api(
 				'feedback',
 				{
-					type: 'annotation',
+					type: suggesting ? 'suggestion' : 'annotation',
+					quote: anchor.quote,
+					suggestion: suggesting ? suggestion : '',
 					name: reviewer.name,
 					email: reviewer.email,
 					message: message,
@@ -889,19 +1004,51 @@
 
 	var pins = [];
 
-	function findTarget( item ) {
+	function sameText( el, quote ) {
+		return textOf( el ).slice( 0, quote.length ) === quote;
+	}
+
+	/**
+	 * The element a note is about. The page may have been edited since: if the
+	 * element at that position no longer has the text the note was left on,
+	 * look for the same text in the same kind of element elsewhere.
+	 */
+	function locate( item ) {
+		var el = null;
 		try {
-			return document.querySelector( item.selector );
+			el = document.querySelector( item.selector );
 		} catch ( e ) {
 			return null;
 		}
+		var quote = ( item.quote || '' ).trim();
+		if ( ! quote || ( el && sameText( el, quote ) ) ) {
+			return el;
+		}
+		var last = item.selector.split( ' > ' ).pop();
+		var tag = '#' === last.charAt( 0 ) ? ( el ? el.tagName : '*' ) : last.split( ':' )[ 0 ];
+		var candidates = document.body.getElementsByTagName( tag );
+		for ( var i = 0; i < candidates.length && i < 3000; i++ ) {
+			if ( candidates[ i ].textContent.length < 20000 && sameText( candidates[ i ], quote ) ) {
+				return candidates[ i ];
+			}
+		}
+		// The text itself was changed (maybe because of the note): keep the place.
+		// An accepted suggestion is expected to read differently now.
+		return el;
+	}
+
+	function findTarget( item ) {
+		if ( ! item.target || ! item.target.isConnected ) {
+			item.target = locate( item );
+		}
+		return item.target;
 	}
 
 	function renderPins() {
 		pinLayer.textContent = '';
 		pins = [];
 		state.items.forEach( function ( item ) {
-			if ( 'annotation' !== item.type || ! item.selector ) {
+			if ( ! isPinned( item ) ) {
 				return;
 			}
 			var number = noteNumber( item );
@@ -909,7 +1056,7 @@
 				type: 'button',
 				class: 'pin' + ( 'completed' === item.status ? ' is-resolved' : '' ),
 				text: String( number ),
-				'aria-label': sprintf( i18n.noteN, number ) + ': ' + item.message,
+				'aria-label': sprintf( i18n.noteN, number ) + ': ' + ( item.message || item.suggestion ),
 				onclick: function () {
 					openPanel( item.id );
 				}
@@ -1022,6 +1169,7 @@
 				state.items = data.items || [];
 				state.review = data.review || null;
 				state.loaded = true;
+				applyClosed( !! data.closed );
 				renderThread();
 				renderReviewChip();
 			} )
@@ -1029,6 +1177,99 @@
 				state.loaded = true;
 				notify( err.message || i18n.loadError, true );
 			} );
+	}
+
+	function applyClosed( closed ) {
+		if ( closed === state.closed ) {
+			return;
+		}
+		state.closed = closed;
+		[ noteBtn, changesBtn, approveBtn ].forEach( function ( btn ) {
+			btn.hidden = closed;
+		} );
+		if ( closed ) {
+			cancelPicking();
+			closePopover();
+		}
+		renderComposer();
+		updateSpacer();
+	}
+
+	// ------------------------------------------------------------------
+	// Keep an open tab current: new replies show up by themselves, and when
+	// the page was edited the reviewer can load the new version.
+	// ------------------------------------------------------------------
+
+	var POLL_EVERY = 45000;
+	var updateBar = h(
+		'div',
+		{ class: 'update', hidden: true, role: 'status' },
+		h( 'span', { text: i18n.pageUpdated } ),
+		h( 'button', { type: 'button', class: 'btn primary small', text: i18n.reload, onclick: function () {
+			window.location.reload();
+		} } )
+	);
+	root.querySelector( '.layer' ).appendChild( updateBar );
+	if ( document.getElementById( 'wpadminbar' ) ) {
+		updateBar.style.top = '48px';
+	}
+
+	function countReplies( items ) {
+		return items.reduce( function ( total, item ) {
+			return total + ( item.replies || [] ).filter( function ( reply ) {
+				return reply.is_staff;
+			} ).length;
+		}, 0 );
+	}
+
+	function isWriting() {
+		return Array.prototype.some.call( root.querySelectorAll( '.reply-form textarea' ), function ( el ) {
+			return !! el.value.trim() || el === root.activeElement;
+		} );
+	}
+
+	function poll() {
+		if ( 'visible' !== document.visibilityState || ! state.loaded ) {
+			return;
+		}
+		api( 'thread' ).then( function ( data ) {
+			if ( data.version && settings.version && data.version !== settings.version ) {
+				updateBar.hidden = false;
+			}
+			var items = data.items || [];
+			var fresh = countReplies( items ) > countReplies( state.items );
+			state.review = data.review || null;
+			renderReviewChip();
+			applyClosed( !! data.closed );
+			// Don't pull a half-written reply out from under the reviewer.
+			if ( ! isWriting() ) {
+				state.items = items;
+				renderThread();
+				if ( fresh ) {
+					notify( i18n.newReply );
+				}
+			}
+		} ).catch( function () {} );
+	}
+
+	/** Links in the editor open the page at one note: …#erdo-note-12. */
+	function openLinkedNote() {
+		var match = /^#erdo-note-(\d+)$/.exec( window.location.hash );
+		var item = match && state.items.filter( function ( i ) {
+			return i.id === parseInt( match[ 1 ], 10 );
+		} )[ 0 ];
+		if ( ! item ) {
+			return;
+		}
+		if ( state.collapsed ) {
+			setCollapsed( false );
+		}
+		if ( window.innerWidth >= 720 || ! isPinned( item ) ) {
+			openPanel( item.id );
+		}
+		if ( isPinned( item ) ) {
+			showOnPage( item );
+		}
 	}
 
 	function boot() {
@@ -1040,7 +1281,9 @@
 		pinLayer.hidden = state.collapsed;
 
 		renderComposer();
-		loadThread();
+		loadThread().then( openLinkedNote );
+		setInterval( poll, POLL_EVERY );
+		document.addEventListener( 'visibilitychange', poll );
 
 		window.addEventListener( 'scroll', schedulePins, { passive: true, capture: true } );
 		window.addEventListener( 'resize', function () {

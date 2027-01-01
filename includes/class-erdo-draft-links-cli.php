@@ -39,6 +39,7 @@ class Erdo_Draft_Links_CLI extends WP_CLI_Command {
 	 *   - 24h
 	 *   - 48h
 	 *   - 7d
+	 *   - 30d
 	 *   - never
 	 * ---
 	 *

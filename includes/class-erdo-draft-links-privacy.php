@@ -30,7 +30,7 @@ class Erdo_Draft_Links_Privacy {
 
 		$content  = '<p class="privacy-policy-tutorial">' . esc_html__( 'Erdo Draft Links lets you share unpublished content with reviewers through private links. Suggested text for your policy:', 'erdo-draft-links' ) . '</p>';
 		$content .= '<strong class="privacy-policy-tutorial">' . esc_html__( 'Suggested text:', 'erdo-draft-links' ) . '</strong> ';
-		$content .= '<p>' . esc_html__( 'When you review a draft through a private review link, we store the name you enter, your comments and notes, your approval or change request, and — only if you choose to give it — your email address, so we can tell you when someone replies. Your name and email are also kept in your browser so you don’t have to type them again. A cookie remembers that you opened the review link; it lasts until the link expires, at most 30 days.', 'erdo-draft-links' ) . '</p>';
+		$content .= '<p>' . esc_html__( 'When you review a draft through a private review link, we store the name you enter, your comments and notes, your approval or change request, the type of browser and device you used, and — only if you choose to give it — your email address, so we can tell you when someone replies. Your name and email are also kept in your browser so you don’t have to type them again. A cookie remembers that you opened the review link; it lasts until the link expires, at most 30 days.', 'erdo-draft-links' ) . '</p>';
 		$content .= '<p>' . esc_html__( 'Your feedback is kept until the reviewed page is deleted, or until you ask us to erase it.', 'erdo-draft-links' ) . '</p>';
 		$content .= '<p>' . esc_html__( 'If the site’s editors use the optional AI helpers (for example to summarise or translate feedback), the text of the comments is sent to the AI provider the site has connected. Your email address and IP address are never sent, and your name is replaced with “Reviewer”.', 'erdo-draft-links' ) . '</p>';
 
@@ -67,6 +67,8 @@ class Erdo_Draft_Links_Privacy {
 				array( 'name' => __( 'Email', 'erdo-draft-links' ), 'value' => $row->author_email ),
 				array( 'name' => __( 'Type', 'erdo-draft-links' ), 'value' => $row->type ),
 				array( 'name' => __( 'Message', 'erdo-draft-links' ), 'value' => $row->message ),
+				array( 'name' => __( 'Suggested text', 'erdo-draft-links' ), 'value' => (string) $row->suggestion ),
+				array( 'name' => __( 'Browser', 'erdo-draft-links' ), 'value' => $row->client_info ),
 				array( 'name' => __( 'Date', 'erdo-draft-links' ), 'value' => get_date_from_gmt( $row->created_at ) ),
 			);
 
@@ -99,9 +101,10 @@ class Erdo_Draft_Links_Privacy {
 		foreach ( $rows as $row ) {
 			$this->db->anonymize_feedback( (int) $row->id );
 		}
+		$invited = '' !== $email ? $this->db->erase_invited_email( $email ) : 0;
 
 		return array(
-			'items_removed'  => count( $rows ) > 0,
+			'items_removed'  => count( $rows ) + $invited > 0,
 			'items_retained' => false,
 			'messages'       => array(),
 			'done'           => count( $rows ) < self::PER_PAGE,

@@ -24,7 +24,7 @@ export default function PreviewMenuItem() {
 
 	const onClick = async () => {
 		try {
-			const link = links[ 0 ] || ( await generateLink( postId, { expiry: settings.defaultExpiry } ) );
+			const link = links.find( ( l ) => ! l.source ) || ( await generateLink( postId, { expiry: settings.defaultExpiry } ) );
 			const copied = await copyText( link.url );
 			createSuccessNotice(
 				copied ? __( 'Share link copied.', 'erdo-draft-links' ) : __( 'Share link created.', 'erdo-draft-links' ),

@@ -11,22 +11,20 @@ class Erdo_Draft_Links_Visitor_Api {
 
 	const NAMESPACE = 'erdo-draft-links/v1';
 
-	/** Feedback posts allowed per link and visitor IP per window. */
-	const POST_MAX    = 30;
-	const POST_WINDOW = 10 * MINUTE_IN_SECONDS;
-
 	private Erdo_Draft_Links_DB $db;
 	private Erdo_Draft_Links_Token $token;
 	private Erdo_Draft_Links_Session $session;
 	private Erdo_Draft_Links_Review $review;
 	private Erdo_Draft_Links_Notifications $notifications;
+	private Erdo_Draft_Links_Digest $digest;
 
-	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Token $token, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Review $review, Erdo_Draft_Links_Notifications $notifications ) {
+	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Token $token, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Review $review, Erdo_Draft_Links_Notifications $notifications, Erdo_Draft_Links_Digest $digest ) {
 		$this->db            = $db;
 		$this->token         = $token;
 		$this->session       = $session;
 		$this->review        = $review;
 		$this->notifications = $notifications;
+		$this->digest        = $digest;
 	}
 
 	public function register( Erdo_Draft_Links_Loader $loader ): void {
@@ -71,13 +69,13 @@ class Erdo_Draft_Links_Visitor_Api {
 					),
 					'message'   => array(
 						'type'              => 'string',
-						'required'          => true,
+						'default'           => '',
 						'sanitize_callback' => 'sanitize_textarea_field',
 					),
 					'type'      => array(
 						'type'    => 'string',
 						'default' => Erdo_Draft_Links_DB::FEEDBACK_TYPE_COMMENT,
-						'enum'    => array( Erdo_Draft_Links_DB::FEEDBACK_TYPE_COMMENT, Erdo_Draft_Links_DB::FEEDBACK_TYPE_ANNOTATION ),
+						'enum'    => array( Erdo_Draft_Links_DB::FEEDBACK_TYPE_COMMENT, Erdo_Draft_Links_DB::FEEDBACK_TYPE_ANNOTATION, Erdo_Draft_Links_DB::FEEDBACK_TYPE_SUGGESTION ),
 					),
 					'parent_id' => array(
 						'type'    => 'integer',
@@ -87,6 +85,16 @@ class Erdo_Draft_Links_Visitor_Api {
 					'selector'  => array(
 						'type'    => 'string',
 						'default' => '',
+					),
+					'quote'     => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_textarea_field',
+					),
+					'suggestion' => array(
+						'type'              => 'string',
+						'default'           => '',
+						'sanitize_callback' => 'sanitize_textarea_field',
 					),
 					'x_percent' => array(
 						'type'    => 'number',
@@ -124,16 +132,22 @@ class Erdo_Draft_Links_Visitor_Api {
 			return $session;
 		}
 
+		nocache_headers();
+
+		$link    = $this->db->get_link_by_id( $session['link_id'] );
 		$items   = array_reverse( $this->db->get_feedback_by_link( $session['link_id'], 200 ) );
 		$replies = $this->db->get_replies( wp_list_pluck( $items, 'id' ) );
 
 		return rest_ensure_response(
 			array(
-				'items'  => array_map(
+				'items'   => array_map(
 					fn( $item ) => $this->item_to_response( $item, $replies[ (int) $item->id ] ?? array() ),
 					$items
 				),
-				'review' => $this->review->get_link_review( $this->db->get_link_by_id( $session['link_id'] ) ),
+				'review'  => $this->review->get_link_review( $link ),
+				'closed'  => $this->review->is_closed( $link ),
+				// Changes when the page does, so an open tab can offer a reload.
+				'version' => Erdo_Draft_Links_Pending::modified( $link ),
 			)
 		);
 	}
@@ -157,32 +171,42 @@ class Erdo_Draft_Links_Visitor_Api {
 		if ( '' === $name ) {
 			return new WP_Error( 'erdo_missing_name', __( 'Please enter your name.', 'erdo-draft-links' ), array( 'status' => 400 ) );
 		}
-		if ( '' === $message ) {
+		$type       = (string) $request->get_param( 'type' );
+		$suggestion = mb_substr( trim( (string) $request->get_param( 'suggestion' ) ), 0, 5000 );
+		$is_suggest = Erdo_Draft_Links_DB::FEEDBACK_TYPE_SUGGESTION === $type && ! $request->get_param( 'parent_id' );
+		// A suggestion explains itself; everything else needs words.
+		if ( $is_suggest && '' === $suggestion ) {
+			return new WP_Error( 'erdo_missing_suggestion', __( 'Please write the new text.', 'erdo-draft-links' ), array( 'status' => 400 ) );
+		}
+		if ( '' === $message && ! $is_suggest ) {
 			return new WP_Error( 'erdo_missing_message', __( 'Please write a message.', 'erdo-draft-links' ), array( 'status' => 400 ) );
 		}
 
-		$throttle_key = 'erdo_dl_posts_' . $session['link_id'] . '_' . md5( $this->client_ip() );
-		$posted       = (int) get_transient( $throttle_key );
-		if ( $posted >= self::POST_MAX ) {
-			return new WP_Error( 'erdo_too_many', __( 'You have sent a lot of feedback in a short time. Please wait a few minutes.', 'erdo-draft-links' ), array( 'status' => 429 ) );
+		$error = $this->review->check_open( $session['link'], $email );
+		if ( $error ) {
+			return $error;
+		}
+		if ( ! Erdo_Draft_Links_Throttle::allow_post( $session['link_id'] ) ) {
+			return Erdo_Draft_Links_Throttle::error();
 		}
 
 		$parent_id = (int) $request->get_param( 'parent_id' );
 
 		if ( $parent_id ) {
 			$parent = $this->db->get_feedback_by_id( $parent_id );
-			if ( ! $parent || (int) $parent->link_id !== $session['link_id'] || 0 !== (int) $parent->parent_id ) {
+			if ( ! $parent || (int) $parent->link_id !== $session['link_id'] || 0 !== (int) $parent->parent_id || (int) $parent->is_internal ) {
 				return new WP_Error( 'erdo_not_found', __( 'This conversation no longer exists.', 'erdo-draft-links' ), array( 'status' => 404 ) );
 			}
-			$id = $this->db->add_reply( $parent, 0, $name, $message );
+			$id = $this->db->add_reply( $parent, 0, $name, $message, is_email( $email ) ? $email : '' );
 		} else {
 			$extra = array(
-				'type'         => (string) $request->get_param( 'type' ),
+				'type'         => $type,
+				'client_info'  => Erdo_Draft_Links_Client_Info::summary(),
 				'author_email' => is_email( $email ) ? $email : '',
 				'viewport'     => (string) $request->get_param( 'viewport' ),
 			);
 
-			if ( Erdo_Draft_Links_DB::FEEDBACK_TYPE_ANNOTATION === $extra['type'] ) {
+			if ( Erdo_Draft_Links_DB::FEEDBACK_TYPE_COMMENT !== $type ) {
 				$selector = mb_substr( trim( (string) $request->get_param( 'selector' ) ), 0, 1000 );
 				if ( '' === $selector || null === $request->get_param( 'x_percent' ) || null === $request->get_param( 'y_percent' ) ) {
 					return new WP_Error( 'erdo_missing_position', __( 'Pick a spot on the page for your note.', 'erdo-draft-links' ), array( 'status' => 400 ) );
@@ -190,6 +214,17 @@ class Erdo_Draft_Links_Visitor_Api {
 				$extra['selector']  = $selector;
 				$extra['x_percent'] = round( (float) $request->get_param( 'x_percent' ), 4 );
 				$extra['y_percent'] = round( (float) $request->get_param( 'y_percent' ), 4 );
+
+				$quote = trim( (string) $request->get_param( 'quote' ) );
+				if ( $is_suggest && '' === $quote ) {
+					return new WP_Error( 'erdo_missing_quote', __( 'Pick some text on the page to suggest a change.', 'erdo-draft-links' ), array( 'status' => 400 ) );
+				}
+				if ( '' !== $quote ) {
+					$extra['quote'] = mb_substr( $quote, 0, $is_suggest ? 5000 : 300 );
+				}
+				if ( $is_suggest ) {
+					$extra['suggestion'] = $suggestion;
+				}
 			}
 
 			$id = $this->db->add_feedback( $session['post_id'], $session['link_id'], $name, $message, $extra );
@@ -199,8 +234,7 @@ class Erdo_Draft_Links_Visitor_Api {
 			return new WP_Error( 'erdo_feedback_failed', __( 'An error occurred. Please try again.', 'erdo-draft-links' ), array( 'status' => 500 ) );
 		}
 
-		set_transient( $throttle_key, $posted + 1, self::POST_WINDOW );
-		$this->notifications->feedback( $session['link'], $name, $message );
+		$this->digest->queue( $session['link_id'] );
 
 		$row = $this->db->get_feedback_by_id( $id );
 
@@ -211,26 +245,36 @@ class Erdo_Draft_Links_Visitor_Api {
 	}
 
 	/**
-	 * Emails a visitor who left their address when staff reply to their item.
+	 * Emails visitors who left their address anywhere in the conversation —
+	 * with the first comment or only with a later reply — when staff answer.
 	 *
 	 * @param object $item     Top-level feedback item.
 	 * @param int    $reply_id The reply's id.
 	 */
 	public function notify_visitor_of_reply( object $item, int $reply_id ): void {
-		if ( '' === (string) $item->author_email ) {
+		$emails = array( strtolower( (string) $item->author_email ) );
+		foreach ( $this->db->get_replies( array( (int) $item->id ) )[ (int) $item->id ] ?? array() as $message ) {
+			if ( 0 === (int) $message->user_id ) {
+				$emails[] = strtolower( (string) $message->author_email );
+			}
+		}
+		$emails = array_unique( array_filter( $emails, 'is_email' ) );
+		if ( ! $emails ) {
 			return;
 		}
 
 		$reply = $this->db->get_feedback_by_id( $reply_id );
 		$link  = $this->db->get_link_by_id( (int) $item->link_id );
-		if ( ! $reply || ! $link ) {
+		if ( ! $reply || (int) $reply->is_internal || ! $link ) {
 			return;
 		}
 
 		// Only point back to the draft while the link still opens.
 		$url = $link->is_active && ! $this->token->is_expired( $link->expires_at ) ? $this->token->link_url( $link ) : '';
 
-		$this->notifications->reply_to_visitor( $item, $reply, $url );
+		foreach ( $emails as $email ) {
+			$this->notifications->reply_to_visitor( $email, $item, $reply, $url );
+		}
 	}
 
 	/**
@@ -255,7 +299,8 @@ class Erdo_Draft_Links_Visitor_Api {
 	 * What a visitor may see of an item — never the email address.
 	 */
 	private function item_to_response( object $item, array $replies ): array {
-		$is_note = Erdo_Draft_Links_DB::FEEDBACK_TYPE_ANNOTATION === $item->type;
+		$is_note = null !== $item->selector && '' !== (string) $item->selector;
+		$replies = array_values( array_filter( $replies, static fn( $reply ) => ! (int) $reply->is_internal ) );
 
 		return array(
 			'id'          => (int) $item->id,
@@ -267,6 +312,9 @@ class Erdo_Draft_Links_Visitor_Api {
 			'selector'    => $is_note ? (string) $item->selector : null,
 			'x_percent'   => $is_note ? (float) $item->x_percent : null,
 			'y_percent'   => $is_note ? (float) $item->y_percent : null,
+			'quote'       => null !== $item->quote ? (string) $item->quote : null,
+			'suggestion'  => null !== $item->suggestion ? (string) $item->suggestion : null,
+			'outcome'     => (string) $item->outcome,
 			'replies'     => array_map( array( $this, 'reply_to_response' ), $replies ),
 		);
 	}
@@ -286,10 +334,5 @@ class Erdo_Draft_Links_Visitor_Api {
 
 	private function iso( ?string $gmt ): ?string {
 		return $gmt ? gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $gmt ) ) : null;
-	}
-
-	private function client_ip(): string {
-		// REMOTE_ADDR only — forwarded headers are client-controlled.
-		return isset( $_SERVER['REMOTE_ADDR'] ) ? sanitize_text_field( wp_unslash( $_SERVER['REMOTE_ADDR'] ) ) : '';
 	}
 }
