@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="https://ps.w.org/erdo-draft-links/assets/banner-1544x500.png?rev=2.0.0" alt="Erdo Draft Links" width="100%">
+  <img src="https://ps.w.org/erdo-draft-links/assets/banner-1544x500.png?rev=2.1.0" alt="Erdo Draft Links" width="100%">
 </p>
 
 <h1 align="center">Erdo Draft Links</h1>
@@ -34,11 +34,11 @@ Built for freelancers and agencies who share drafts with clients, and for teams 
 
 | Share for review panel | What your client sees |
 |---|---|
-| ![Share for review panel in the block editor](https://ps.w.org/erdo-draft-links/assets/screenshot-1.png?rev=2.0.0) | ![Review bar with comments and a note pinned to the page](https://ps.w.org/erdo-draft-links/assets/screenshot-2.png?rev=2.0.0) |
+| ![Share for review panel in the block editor](https://ps.w.org/erdo-draft-links/assets/screenshot-1.png?rev=2.1.0) | ![Review bar with comments and a note pinned to the page](https://ps.w.org/erdo-draft-links/assets/screenshot-2.png?rev=2.1.0) |
 
 | Client feedback sidebar with AI to-do list | Feedback inbox |
 |---|---|
-| ![Client feedback sidebar in the editor](https://ps.w.org/erdo-draft-links/assets/screenshot-3.png?rev=2.0.0) | ![Feedback inbox under Draft Links](https://ps.w.org/erdo-draft-links/assets/screenshot-4.png?rev=2.0.0) |
+| ![Client feedback sidebar in the editor](https://ps.w.org/erdo-draft-links/assets/screenshot-3.png?rev=2.1.0) | ![Feedback inbox under Draft Links](https://ps.w.org/erdo-draft-links/assets/screenshot-4.png?rev=2.1.0) |
 
 ## How it works
 
@@ -54,25 +54,31 @@ Built for freelancers and agencies who share drafts with clients, and for teams 
 - No account, no login, no plugin to install
 - Review bar with **Comments**, **Note on page**, **Approve** and **Request changes**
 - Notes pinned to the exact element they clicked, threaded replies, optional email when you answer
+- **Suggest new text**: rewrite a sentence right on the page
+- The page keeps itself current: new replies appear, and a notice offers the new version after you update the draft
 - Clear pages for expired, turned-off or password-protected links, with an **Ask for a new link** button
 - Works on phones, with keyboard and screen readers; isolated from your theme's styles (Shadow DOM)
 
 **For you**
 
 - One-click **Create share link** in the block editor; **Link options** for label, expiry, password and open limit
+- **Share unpublished changes** to a live page and get them approved before they go live
+- **Accept a text suggestion with one click**, formatting included
+- **Email the link** from the editor with an optional reminder; change or turn off a link any time
 - **Several links per post**, each with its own label, expiry, review decision and feedback
-- **Client feedback** sidebar: reply in place, mark as resolved, see "edited since approved"
+- **Client feedback** sidebar: reply in place, mark as resolved, team-only notes, browser and screen size, "edited since approved"
 - **Draft Links** menu with a searchable **Links** table and a **Feedback** inbox
 - **Review** column in Posts/Pages lists and a **Client feedback** dashboard widget
 - Email notifications: first open, new feedback, approval or change request, request for a new link, and a reminder a day before an unapproved link expires
-- Optionally turn links off when the post is published
+- Several comments arrive as one email; Slack/webhook notifications; CSV export
+- Optionally turn links off when the post is published, or close the review once approved
 - Classic Editor meta box and **WP-CLI**
 
 **Optional AI helpers (bring your own key)**
 
 On WordPress 7.0+, connect your own provider under **Settings → Connectors** to get: feedback → to-do list, reply suggestions, comment translation, a share message, and a "what changed" note for returning reviewers. Nothing runs until you click, the plugin stores no keys, and reviewer emails/IPs are never sent.
 
-**Works with** Elementor and other page builders, LiteSpeed Cache, WP Rocket, WP Super Cache, Yoast SEO, and the WordPress **Abilities API** (WP 6.9+) for AI agents and MCP.
+**Works with** Elementor and other page builders, LiteSpeed Cache, WP Rocket, WP Super Cache, W3 Total Cache, WP Fastest Cache, Cache Enabler, SiteGround Optimizer, WooCommerce and Elementor coming-soon modes, Yoast SEO, and the WordPress **Abilities API** (WP 6.9+) for AI agents and MCP.
 
 ## Installation
 
@@ -100,6 +106,8 @@ Filters:
 | `erdo_draft_links_is_automated_request` | Treat a request as a link-preview bot |
 | `erdo_draft_links_ai_enabled` | Offer the AI helpers or not |
 | `erdo_draft_links_ai_models` | Preferred AI models, in order |
+| `erdo_draft_links_can_invite` | Who may send links by email |
+| `erdo_draft_links_webhook_payload` | The JSON sent to the webhook |
 
 ```php
 add_filter( 'erdo_draft_links_supported_post_types', function( $types ) {
@@ -111,7 +119,7 @@ add_filter( 'erdo_draft_links_supported_post_types', function( $types ) {
 ### WP-CLI
 
 ```
-wp erdo-draft-links generate <post_id> [--label=<label>] [--expiry=<24h|48h|7d|never>]
+wp erdo-draft-links generate <post_id> [--label=<label>] [--expiry=<24h|48h|7d|30d|never>]
 wp erdo-draft-links revoke <link_id>
 wp erdo-draft-links list [--post_id=<id>] [--status=<all|active|expired|revoked>] [--format=<table|csv|json|yaml|count>]
 ```

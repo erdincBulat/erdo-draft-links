@@ -4,7 +4,7 @@ Tags:              client approval, share draft, draft preview, feedback, no log
 Requires at least: 6.6
 Tested up to:      7.2
 Requires PHP:      8.0
-Stable tag:        2.0.1
+Stable tag:        2.1.0
 License:           GPLv2 or later
 License URI:       https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -31,23 +31,31 @@ WordPress' own preview only works for logged-in users, so the usual workarounds 
 
 * No account, no login, no plugin to install: the link just opens the draft.
 * A review bar at the bottom of the page: **Comments**, **Note on page**, **Approve**, **Request changes**.
-* **Notes pinned to the page**: click any part of the page to leave a note right there. Notes follow the element when the page is resized.
+* **Notes pinned to the page**: click any part of the page to leave a note right there. Notes follow the element when the page is resized or edited.
+* **Suggest new text**: rewrite a heading, paragraph or button right on the page instead of describing the change.
 * Threaded conversations: they see your replies and can answer back.
 * Optional email to hear about replies. Name and email are remembered in their browser.
 * A "What's new since your last review" note you can leave for returning reviewers.
 * Clear pages when a link has expired, was turned off or needs a password, with a button to **ask for a new link**.
+* The page keeps itself current: new replies appear, and a notice offers the new version when you update the draft.
 * Works on phones, with keyboard and screen readers, and is isolated from your theme's styles.
 
 = For you =
 
 * **Share for review** panel in the block editor: one click creates and copies a link. **Link options** adds a label ("Client A"), expiry (24 hours to 30 days, never, or an exact date), a **password** and an **open limit**.
+* **Share unpublished changes** to a page that is already live, and get them approved before you press Save.
+* **Accept a text suggestion with one click**: the text changes in the editor and keeps its formatting.
+* **Email the link** from the editor, with an optional reminder.
+* **Change a link after sending it** (expiry, password, open limit) or turn it off and on again. The address stays the same.
 * **Several links per post**, each with its own label, expiry, review decision and feedback.
-* **Client feedback** sidebar: every comment, note and decision, reply in place, mark as resolved.
+* **Client feedback** sidebar: every comment, note, suggestion and decision, with the browser and screen size it came from. Reply in place, mark as resolved, add **team notes** reviewers never see.
 * **Review status at a glance**: approved, changes requested, or "edited since approved" when you change the post after a sign-off.
 * **Draft Links** menu with a searchable **Links** table (copy, extend, turn off) and a **Feedback** inbox with inline replies.
 * A **Review** column in your Posts and Pages lists and a **Client feedback** dashboard widget.
 * **Email notifications** to the link's creator and the post's author: first open, new feedback, approval or change request, a request for a new link, and a reminder a day before an unapproved link expires. Choose which ones on the Settings page and add extra recipients.
-* Optionally turn links off automatically when the post is published.
+* Several comments in a row arrive as **one email**. Send notifications to **Slack** or any webhook too.
+* **Export** feedback and approvals as CSV for your project files.
+* Optionally turn links off automatically when the post is published, or close the review once it is approved.
 * Classic Editor support with a meta box.
 * **WP-CLI**: `wp erdo-draft-links generate|revoke|list`.
 
@@ -73,14 +81,15 @@ They only run when you click them, on your own provider account. Draft Links nev
 * Authors and Contributors only see links and feedback for their own posts.
 * Each reviewer only sees the conversation on their own link.
 * Suggested privacy policy text, plus support for WordPress' **Export** and **Erase Personal Data** tools.
-* No tracking, no external calls (except the AI helpers, if you use them).
+* No tracking, and no external calls unless you set them up yourself (the AI helpers or a webhook).
 
 = Works with =
 
 * Page builders that check edit permissions to render, such as Elementor.
-* Page caches: LiteSpeed Cache, WP Rocket and WP Super Cache are set up automatically to skip reviewers. Other caches respect the `DONOTCACHEPAGE` constant and the no-store headers.
+* Page caches: LiteSpeed Cache, WP Rocket, WP Super Cache, W3 Total Cache, WP Fastest Cache, Cache Enabler and SiteGround Optimizer are set up automatically to skip reviewers. Most other caches respect the `DONOTCACHEPAGE` constant and the no-store headers.
+* Coming-soon modes of WooCommerce, Elementor and Erdo Client Preview: invited reviewers see their page, everyone else still sees the coming-soon page.
 * Yoast SEO's "remove unregistered URL parameters" option.
-* AI agents and MCP through the WordPress **Abilities API** (WP 6.9+): create, list and turn off links, read feedback and the review status.
+* AI agents and MCP through the WordPress **Abilities API** (WP 6.9+): create, list and turn off links, read, answer and resolve feedback, and check the review status.
 
 = Developer notes =
 
@@ -92,6 +101,10 @@ Filters:
 * `erdo_draft_links_is_automated_request` — treat a request as a link preview bot.
 * `erdo_draft_links_ai_enabled` — offer the AI helpers or not.
 * `erdo_draft_links_ai_models` — preferred AI models, in order.
+* `erdo_draft_links_can_invite` — who may send links by email (default: people who can publish).
+* `erdo_draft_links_webhook_payload` — the JSON sent to the webhook.
+
+Actions: `erdo_draft_links_review_submitted`, `erdo_draft_links_reply_added`.
 
 The full source, including the build setup for the editor scripts, is in `assets/js/src/` and on [GitHub](https://github.com/erdincBulat/erdo-draft-links).
 
@@ -123,11 +136,15 @@ Not for reviewing content. Send a share link to the draft page instead. A stagin
 
 = Can I share a post that is already published? =
 
-Yes. The review bar works the same way on published posts and pages, so clients can approve or comment on live content too. (Sharing unpublished changes to a published post is planned for a later version.)
+Yes. The review bar works the same way on published posts and pages, so clients can approve or comment on live content too.
+
+= Can I get changes to a live page approved before publishing them? =
+
+Yes. Edit the published page but don't save it yet, then click **Share unpublished changes**. Your reviewer sees the new version while visitors still see the old one. After you publish, the same link shows the live page. This covers the title, content and excerpt, in the block editor as well as in Elementor.
 
 = I'm coming from Public Post Preview. What's different? =
 
-Public Post Preview gives one link per post that shows the draft. Erdo Draft Links also lets the reviewer comment, pin notes to the page and approve or request changes, and you can have several labeled links per post, each with its own expiry, password and open limit. Links keep working after you edit the post, and you get an email when something happens. You can use both plugins side by side while you switch.
+Public Post Preview shows a draft to people without an account. Erdo Draft Links also lets them answer: comment, pin notes to the page, suggest new text, and approve or request changes. Links can have a password and an open limit, can show unpublished changes to a live page, and you get an email when something happens. You can use both plugins side by side while you switch.
 
 = What happens when a link expires? =
 
@@ -143,7 +160,7 @@ On WordPress 7.0 or newer, go to **Settings → Connectors** and add an API key 
 
 = Does it work with caching plugins? =
 
-Yes. Review pages are never cached, and for LiteSpeed Cache, WP Rocket and WP Super Cache the plugin also makes sure a reviewer is never served a cached public copy. If you use another page cache or a CDN, exclude cookies that start with `erdo_draft_link_` from caching.
+Yes. Review pages are never cached, and for LiteSpeed Cache, WP Rocket, WP Super Cache, W3 Total Cache, WP Fastest Cache, Cache Enabler and SiteGround Optimizer the plugin also makes sure a reviewer is never served a cached public copy. If you use another page cache or a CDN, exclude cookies that start with `erdo_draft_link_` from caching.
 
 = Does it work with custom post types? =
 
@@ -151,7 +168,7 @@ Yes. Posts and pages are enabled by default. Turn on other public post types und
 
 = Can I manage links from the command line? =
 
-Yes: `wp erdo-draft-links generate <post_id> [--label=<label>] [--expiry=<24h|48h|7d|never>]`, `wp erdo-draft-links revoke <link_id>` and `wp erdo-draft-links list [--post_id=<id>] [--status=<all|active|expired|revoked>] [--format=<table|csv|json|yaml|count>]`.
+Yes: `wp erdo-draft-links generate <post_id> [--label=<label>] [--expiry=<24h|48h|7d|30d|never>]`, `wp erdo-draft-links revoke <link_id>` and `wp erdo-draft-links list [--post_id=<id>] [--status=<all|active|expired|revoked>] [--format=<table|csv|json|yaml|count>]`.
 
 = What happens to the data when I delete the plugin? =
 
@@ -172,34 +189,50 @@ Links are tied to the secret keys in `wp-config.php`. If you change them, existi
 
 == Changelog ==
 
-= 2.0.1 =
-Security, speed and WordPress 7.2. Updating is recommended for everyone.
+= 2.1.0 =
+Text suggestions, unpublished changes and a lot of polish. Also a security fix: updating is recommended for everyone.
+
+**New**
+
+* **Share unpublished changes**: edit a published page and send the new version for review before it goes live.
+* **Suggest new text**: reviewers can rewrite a sentence right on the page. You accept it with one click and the text changes in the editor, formatting included.
+* **Email a link** to your reviewer from the editor, with an optional reminder if they don't answer.
+* **Edit a link after sending it**: password, open limit, expiry and label. Turned-off links can be turned on again.
+* **Team notes** and team-only replies that reviewers never see.
+* Notes show the text they are about, the browser and the screen size, with a "Show on page" link. Notes find their text again when the page was edited.
+* Open review pages update by themselves: new replies appear, and a notice offers the new version after you save.
+* Several comments in a row arrive as one email. Approvals are still sent right away.
+* Slack or webhook notifications.
+* Export feedback and approvals as CSV.
+* "Share for review" in the admin bar while you look at a page.
+* Settings to close the review after an approval and to ask reviewers for their email.
+* WordPress 7.2: a "Client review" column and "Copy share link" action in the Site Editor's Pages screen.
+* Abilities to reply to and resolve feedback.
+* Invited reviewers get past the coming-soon modes of WooCommerce, Elementor and Erdo Client Preview, for their page only.
+* W3 Total Cache, WP Fastest Cache, Cache Enabler and SiteGround Optimizer are set up automatically to skip reviewers.
+* German, French and Spanish translations, next to Turkish.
 
 **Security**
 
 * Fixed: when two unpublished posts had the same slug, someone with a link to one of them could also open the other. A link now opens its own post only, enforced in the database query itself.
-* Approvals and change requests now have the same rate limit as comments, so one visitor can't flood you with emails.
-* The open limit and the "first opened" email now hold when several people open a link at the same moment.
+* Approvals and change requests have the same rate limit as comments.
+* The open limit holds when several people open a link at the same moment.
 
 **Speed**
 
 * No extra database queries on your site's public pages (was 2 on every page view).
 * The Posts list needs 3 queries from the plugin instead of about 45; the dashboard, Links and Feedback screens need 50–70% fewer.
-* Admin screens are no longer loaded for site visitors.
 
 **Fixed**
 
 * Links to private child pages, to posts with a custom status (editorial workflow plugins) and to posts with a non-Latin slug now open and show the review bar.
 * Posts with a WordPress post password no longer ask for it on top of the link.
 * A link to a post in the trash shows a clear page instead of the theme's "not found" page.
-* Reviewers who leave their email only with a later reply are now told when you answer.
+* Opening your own link while logged in no longer counts as a view.
+* Reviewers who leave their email only with a later reply are told when you answer.
 * Email subjects show the post title as typed, without "Private:" or HTML codes.
 * Deleting the plugin on a multisite network cleans up every site.
 * WP-CLI: `generate` accepts `--expiry=30d`.
-
-**Compatibility**
-
-* Tested up to WordPress 7.2.
 
 = 2.0.0 =
 Erdo Draft Links is now a client review and approval tool.
@@ -268,8 +301,8 @@ Erdo Draft Links is now a client review and approval tool.
 
 == Upgrade Notice ==
 
-= 2.0.1 =
-Security fix: a link could open a second draft that had the same slug. Also much faster, several link fixes, and tested with WordPress 7.2.
+= 2.1.0 =
+Security fix: a link could open a second draft that had the same slug. New: share unpublished changes, text suggestions, emailed links and much more. Existing links keep working.
 
 = 2.0.0 =
 Big update: clients can now comment, pin notes and approve drafts, plus a new editor panel, admin screens, emails and optional AI helpers. Also a security update (encrypted tokens, per-author access). Existing links keep working. Requires WordPress 6.6+ and PHP 8.0+.

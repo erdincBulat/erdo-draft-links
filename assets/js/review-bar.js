@@ -1210,6 +1210,9 @@
 		} } )
 	);
 	root.querySelector( '.layer' ).appendChild( updateBar );
+	if ( document.getElementById( 'wpadminbar' ) ) {
+		updateBar.style.top = '48px';
+	}
 
 	function countReplies( items ) {
 		return items.reduce( function ( total, item ) {

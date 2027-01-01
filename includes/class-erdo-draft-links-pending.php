@@ -104,11 +104,58 @@ class Erdo_Draft_Links_Pending {
 				$post->post_excerpt = $revision->post_excerpt;
 				if ( null === self::$active ) {
 					add_filter( 'get_post_metadata', array( self::class, 'filter_meta' ), 10, 4 );
+					// Builders save what they render (HTML, CSS) next to the post.
+					// From here on that would be unpublished content, so this
+					// request may not write anything to the live post.
+					foreach ( array( 'add', 'update', 'delete' ) as $operation ) {
+						add_filter( "{$operation}_post_metadata", array( self::class, 'block_meta_write' ), PHP_INT_MAX, 2 );
+					}
+					add_filter( 'elementor/frontend/builder_content/before_enqueue_css_file', array( self::class, 'use_preview_css' ) );
 				}
 				self::$active = $revision;
 			}
 		}
 		return $posts;
+	}
+
+	/**
+	 * @param mixed $check
+	 * @param mixed $object_id
+	 * @return mixed False stops the write.
+	 */
+	public static function block_meta_write( $check, $object_id ) {
+		return null !== self::$active && (int) $object_id === (int) self::$active->post_parent ? false : $check;
+	}
+
+	/**
+	 * Elementor's own class for previews: built from the autosave, kept in
+	 * memory and printed on the page.
+	 *
+	 * @param mixed $css_file
+	 * @return mixed
+	 */
+	public static function use_preview_css( $css_file ) {
+		if ( null === self::$active || ! class_exists( 'Elementor\Core\Files\CSS\Post_Preview' ) || ! is_object( $css_file ) || ! method_exists( $css_file, 'get_post_id' ) || (int) $css_file->get_post_id() !== (int) self::$active->post_parent ) {
+			return $css_file;
+		}
+		// It would use the live page's CSS file name, so print the styles on the
+		// page for just this one call (the next filter runs right after it).
+		add_filter( 'pre_option_elementor_css_print_method', array( self::class, 'print_css_inline' ) );
+		add_filter( 'elementor/frontend/builder_content/before_print_css', array( self::class, 'end_inline_css' ) );
+		return \Elementor\Core\Files\CSS\Post_Preview::create( self::$active->ID );
+	}
+
+	public static function print_css_inline(): string {
+		return 'internal';
+	}
+
+	/**
+	 * @param mixed $with_css
+	 * @return mixed
+	 */
+	public static function end_inline_css( $with_css ) {
+		remove_filter( 'pre_option_elementor_css_print_method', array( self::class, 'print_css_inline' ) );
+		return $with_css;
 	}
 
 	/**
@@ -119,9 +166,14 @@ class Erdo_Draft_Links_Pending {
 		if ( null === self::$active || (int) $object_id !== (int) self::$active->post_parent || ! is_string( $meta_key ) || '' === $meta_key ) {
 			return $value;
 		}
-		// Elementor's rendered-HTML cache belongs to the published version.
+		// Elementor's rendered HTML belongs to the published version…
 		if ( '_elementor_element_cache' === $meta_key ) {
 			return $single ? '' : array();
+		}
+		// …and so does its CSS file. "empty" makes Elementor skip it instead of
+		// rebuilding it from unpublished data; use_preview_css() adds the right one.
+		if ( '_elementor_css' === $meta_key ) {
+			return array( array( 'status' => 'empty' ) );
 		}
 		if ( ! in_array( $meta_key, self::meta_keys( get_post( self::$active->post_parent ) ?? self::$active ), true ) || ! metadata_exists( 'post', self::$active->ID, $meta_key ) ) {
 			return $value;

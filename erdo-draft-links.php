@@ -74,6 +74,7 @@ add_action( 'plugins_loaded', function (): void {
 	$compat        = new Erdo_Draft_Links_Compat();
 	$invites       = new Erdo_Draft_Links_Invites( $db, $token, $notifications );
 	$admin_bar     = new Erdo_Draft_Links_Admin_Bar( $db );
+	$site_editor   = new Erdo_Draft_Links_Site_Editor( $review );
 
 	( new Erdo_Draft_Links_Migrator( $db, $token ) )->maybe_upgrade();
 	$review->register( $loader );
@@ -99,6 +100,7 @@ add_action( 'plugins_loaded', function (): void {
 	$compat->register( $loader );
 	$invites->register( $loader );
 	$admin_bar->register( $loader );
+	$site_editor->register( $loader );
 	$loader->run();
 
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {

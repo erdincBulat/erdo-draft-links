@@ -57,7 +57,7 @@ class Erdo_Draft_Links_Admin {
 						),
 						'expiry'        => array(
 							'type'              => 'string',
-							'default'           => '24h',
+							'default'           => (string) Erdo_Draft_Links_Settings::get( 'default_expiry' ),
 							'enum'              => array( '24h', '48h', '7d', '30d', 'never', 'custom' ),
 							'sanitize_callback' => 'sanitize_text_field',
 						),
