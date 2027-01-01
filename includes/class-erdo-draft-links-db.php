@@ -14,6 +14,16 @@ class Erdo_Draft_Links_DB {
 	const FEEDBACK_TYPE_ANNOTATION = 'annotation';
 	const FEEDBACK_TYPE_APPROVAL   = 'approval';
 	const FEEDBACK_TYPE_CHANGES    = 'changes_requested';
+	const FEEDBACK_TYPE_SUGGESTION = 'suggestion';
+	/** A note by the team for the team; reviewers never see it. */
+	const FEEDBACK_TYPE_INTERNAL   = 'internal';
+
+	/** What counts as "open feedback", as a fixed SQL list. */
+	const OPEN_TYPES_SQL = "'comment', 'annotation', 'changes_requested', 'suggestion'";
+
+	/** Link sources: the post as saved, or the changes not published yet. */
+	const SOURCE_LIVE    = '';
+	const SOURCE_PENDING = 'pending';
 
 	/** Results of record_view(). */
 	const VIEW_DENIED  = 0;
@@ -80,6 +90,11 @@ class Erdo_Draft_Links_DB {
   reviewer_name varchar(100) NOT NULL DEFAULT '',
   reviewed_modified datetime DEFAULT NULL,
   expiry_notified_at datetime DEFAULT NULL,
+  source varchar(10) NOT NULL DEFAULT '',
+  invited_email varchar(100) NOT NULL DEFAULT '',
+  invited_at datetime DEFAULT NULL,
+  remind tinyint(1) NOT NULL DEFAULT 0,
+  reminded_at datetime DEFAULT NULL,
   PRIMARY KEY  (id),
   KEY post_id (post_id),
   KEY token_hash (token_hash(64)),
@@ -105,6 +120,12 @@ class Erdo_Draft_Links_DB {
   x_percent decimal(7,4) DEFAULT NULL,
   y_percent decimal(7,4) DEFAULT NULL,
   viewport varchar(20) NOT NULL DEFAULT '',
+  client_info varchar(100) NOT NULL DEFAULT '',
+  quote text DEFAULT NULL,
+  suggestion text DEFAULT NULL,
+  outcome varchar(20) NOT NULL DEFAULT '',
+  is_internal tinyint(1) NOT NULL DEFAULT 0,
+  notified_at datetime DEFAULT NULL,
   created_at datetime NOT NULL DEFAULT '0000-00-00 00:00:00',
   PRIMARY KEY  (id),
   KEY post_id (post_id),
@@ -146,8 +167,9 @@ class Erdo_Draft_Links_DB {
 				'password_hash' => (string) ( $data['password_hash'] ?? '' ),
 				'is_active'     => 1,
 				'review_status' => self::REVIEW_PENDING,
+				'source'        => self::SOURCE_PENDING === ( $data['source'] ?? '' ) ? self::SOURCE_PENDING : self::SOURCE_LIVE,
 			),
-			array( '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%s', '%d', '%s' )
+			array( '%d', '%s', '%s', '%s', '%d', '%s', '%s', '%d', '%d', '%s', '%d', '%s', '%s' )
 		);
 
 		wp_cache_delete( "erdo_draft_link_post_{$post_id}", 'erdo_draft_link' );
@@ -267,16 +289,29 @@ class Erdo_Draft_Links_DB {
 	/**
 	 * Updates editable fields of a link. Pass only the keys to change.
 	 *
-	 * @param array{label?: string, expires_at?: ?string} $fields
+	 * @param array{label?: string, expires_at?: ?string, max_views?: ?int, password_hash?: string, is_active?: int, review_status?: string, invited_email?: string, invited_at?: ?string, remind?: int, reminded_at?: ?string} $fields
 	 */
 	public function update_link( int $link_id, array $fields ): bool {
-		$fields = array_intersect_key( $fields, array_flip( array( 'label', 'expires_at' ) ) );
+		$formats = array(
+			'label'         => '%s',
+			'expires_at'    => '%s',
+			'max_views'     => '%d',
+			'password_hash' => '%s',
+			'is_active'     => '%d',
+			'review_status' => '%s',
+			'invited_email' => '%s',
+			'invited_at'    => '%s',
+			'remind'        => '%d',
+			'reminded_at'   => '%s',
+		);
+		$fields  = array_intersect_key( $fields, $formats );
 		if ( ! $fields ) {
 			return false;
 		}
 		// A new expiry gets its own "expires soon" email.
 		if ( array_key_exists( 'expires_at', $fields ) ) {
 			$fields['expiry_notified_at'] = null;
+			$formats['expiry_notified_at'] = '%s';
 		}
 
 		global $wpdb;
@@ -284,7 +319,7 @@ class Erdo_Draft_Links_DB {
 		$link = $this->get_link_by_id( $link_id );
 
 		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
-		$result = $wpdb->update( $this->table, $fields, array( 'id' => $link_id ), array_fill( 0, count( $fields ), '%s' ), array( '%d' ) );
+		$result = $wpdb->update( $this->table, $fields, array( 'id' => $link_id ), array_values( array_merge( $fields, array_intersect_key( $formats, $fields ) ) ), array( '%d' ) );
 
 		if ( $link ) {
 			$this->flush_link_cache( $link );
@@ -420,8 +455,8 @@ class Erdo_Draft_Links_DB {
 		);
 		$counts = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT post_id, COUNT(*) AS n FROM `{$feedback}` WHERE post_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( %s, %s, %s ) AND status = %s GROUP BY post_id",
-				array_merge( $post_ids, array( self::FEEDBACK_TYPE_COMMENT, self::FEEDBACK_TYPE_ANNOTATION, self::FEEDBACK_TYPE_CHANGES, self::FEEDBACK_STATUS_OPEN ) )
+				"SELECT post_id, COUNT(*) AS n FROM `{$feedback}` WHERE post_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( " . self::OPEN_TYPES_SQL . " ) AND status = %s GROUP BY post_id",
+				array_merge( $post_ids, array( self::FEEDBACK_STATUS_OPEN ) )
 			)
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
@@ -638,12 +673,14 @@ class Erdo_Draft_Links_DB {
 			'message'      => $message,
 			'status'       => self::FEEDBACK_STATUS_OPEN,
 			'viewport'     => (string) ( $extra['viewport'] ?? '' ),
+			'client_info'  => (string) ( $extra['client_info'] ?? '' ),
+			'is_internal'  => empty( $extra['is_internal'] ) ? 0 : 1,
 			'created_at'   => gmdate( 'Y-m-d H:i:s' ),
 		);
-		$formats = array( '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s' );
+		$formats = array( '%d', '%d', '%d', '%d', '%s', '%s', '%s', '%s', '%s', '%s', '%s', '%d', '%s' );
 
-		// Annotation position — left NULL (not 0) for plain comments.
-		foreach ( array( 'selector' => '%s', 'x_percent' => '%f', 'y_percent' => '%f' ) as $key => $format ) {
+		// Position, quoted text and suggestion — left NULL for plain comments.
+		foreach ( array( 'selector' => '%s', 'x_percent' => '%f', 'y_percent' => '%f', 'quote' => '%s', 'suggestion' => '%s' ) as $key => $format ) {
 			if ( isset( $extra[ $key ] ) ) {
 				$row[ $key ] = $extra[ $key ];
 				$formats[]   = $format;
@@ -679,7 +716,7 @@ class Erdo_Draft_Links_DB {
 		$table = esc_sql( $this->feedback_table );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE link_id = %d AND parent_id = 0 ORDER BY id DESC LIMIT %d", $link_id, $limit ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE link_id = %d AND parent_id = 0 AND is_internal = 0 ORDER BY id DESC LIMIT %d", $link_id, $limit ) );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return $rows ?: array();
@@ -739,9 +776,10 @@ class Erdo_Draft_Links_DB {
 			array(
 				'author_name'  => __( 'Anonymous', 'erdo-draft-links' ),
 				'author_email' => '',
+				'client_info'  => '',
 			),
 			array( 'id' => $id ),
-			array( '%s', '%s' ),
+			array( '%s', '%s', '%s' ),
 			array( '%d' )
 		);
 
@@ -749,11 +787,29 @@ class Erdo_Draft_Links_DB {
 	}
 
 	/**
+	 * Forgets an address links were emailed to.
+	 *
+	 * @return int Number of links it was removed from.
+	 */
+	public function erase_invited_email( string $email ): int {
+		global $wpdb;
+
+		$table = esc_sql( $this->table );
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$ids = (array) $wpdb->get_col( $wpdb->prepare( "SELECT id FROM `{$table}` WHERE invited_email = %s", $email ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		foreach ( $ids as $id ) {
+			$this->update_link( (int) $id, array( 'invited_email' => '', 'remind' => 0 ) );
+		}
+		return count( $ids );
+	}
+
+	/**
 	 * Adds a reply (a child row) to a top-level feedback item. Staff replies
 	 * carry the WordPress user id; visitor replies have user_id 0 and the
 	 * email address the visitor left with it, if any.
 	 */
-	public function add_reply( object $parent, int $user_id, string $name, string $message, string $email = '' ): int {
+	public function add_reply( object $parent, int $user_id, string $name, string $message, string $email = '', bool $is_internal = false ): int {
 		return $this->add_feedback(
 			(int) $parent->post_id,
 			(int) $parent->link_id,
@@ -763,8 +819,82 @@ class Erdo_Draft_Links_DB {
 				'parent_id'    => (int) $parent->id,
 				'user_id'      => $user_id,
 				'author_email' => $email,
+				'is_internal'  => $is_internal || (int) $parent->is_internal,
 			)
 		);
+	}
+
+	/**
+	 * Records what happened to a text suggestion ('accepted' or 'declined')
+	 * and resolves it; '' reopens it.
+	 */
+	public function set_suggestion_outcome( int $id, string $outcome ): bool {
+		global $wpdb;
+
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching
+		$result = $wpdb->update(
+			$this->feedback_table,
+			array(
+				'outcome' => $outcome,
+				'status'  => '' === $outcome ? self::FEEDBACK_STATUS_OPEN : self::FEEDBACK_STATUS_DONE,
+			),
+			array( 'id' => $id ),
+			array( '%s', '%s' ),
+			array( '%d' )
+		);
+		$this->feedback_changed();
+
+		return false !== $result;
+	}
+
+	// -------------------------------------------------------------------------
+	// Emails about new feedback (see Erdo_Draft_Links_Digest)
+	// -------------------------------------------------------------------------
+
+	/**
+	 * Visitor feedback on a link nobody was emailed about yet, oldest first.
+	 *
+	 * @return object[]
+	 */
+	public function get_unnotified_feedback( int $link_id ): array {
+		global $wpdb;
+
+		$table = esc_sql( $this->feedback_table );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results( $wpdb->prepare( "SELECT * FROM `{$table}` WHERE link_id = %d AND notified_at IS NULL AND user_id = 0 ORDER BY id ASC LIMIT 100", $link_id ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * @return int[] Links with feedback older than $min_age seconds still waiting for its email.
+	 */
+	public function get_links_awaiting_digest( int $min_age ): array {
+		global $wpdb;
+
+		$table = esc_sql( $this->feedback_table );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return array_map( 'intval', (array) $wpdb->get_col( $wpdb->prepare( "SELECT DISTINCT link_id FROM `{$table}` WHERE notified_at IS NULL AND user_id = 0 AND link_id > 0 AND created_at < %s LIMIT 50", gmdate( 'Y-m-d H:i:s', time() - $min_age ) ) ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * @param int[] $ids
+	 */
+	public function mark_notified( array $ids ): void {
+		$ids = array_values( array_filter( array_map( 'intval', $ids ) ) );
+		if ( ! $ids ) {
+			return;
+		}
+		global $wpdb;
+
+		$table        = esc_sql( $this->feedback_table );
+		$placeholders = implode( ',', array_fill( 0, count( $ids ), '%d' ) );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
+		$wpdb->query( $wpdb->prepare( "UPDATE `{$table}` SET notified_at = %s WHERE id IN ( {$placeholders} )", array_merge( array( gmdate( 'Y-m-d H:i:s' ) ), $ids ) ) );
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 	}
 
 	/**
@@ -824,11 +954,8 @@ class Erdo_Draft_Links_DB {
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$count = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$table}` WHERE post_id = %d AND parent_id = 0 AND type IN ( %s, %s, %s ) AND status = %s",
+				"SELECT COUNT(*) FROM `{$table}` WHERE post_id = %d AND parent_id = 0 AND type IN ( " . self::OPEN_TYPES_SQL . " ) AND status = %s",
 				$post_id,
-				self::FEEDBACK_TYPE_COMMENT,
-				self::FEEDBACK_TYPE_ANNOTATION,
-				self::FEEDBACK_TYPE_CHANGES,
 				self::FEEDBACK_STATUS_OPEN
 			)
 		);
@@ -910,10 +1037,10 @@ class Erdo_Draft_Links_DB {
 
 		$table        = esc_sql( $this->feedback_table );
 		$placeholders = implode( ',', array_fill( 0, count( $link_ids ), '%d' ) );
-		$args         = array_merge( $link_ids, array( self::FEEDBACK_TYPE_COMMENT, self::FEEDBACK_TYPE_ANNOTATION, self::FEEDBACK_TYPE_CHANGES, self::FEEDBACK_STATUS_OPEN ) );
+		$args         = array_merge( $link_ids, array( self::FEEDBACK_STATUS_OPEN ) );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT link_id, COUNT(*) AS n FROM `{$table}` WHERE link_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( %s, %s, %s ) AND status = %s GROUP BY link_id", $args ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT link_id, COUNT(*) AS n FROM `{$table}` WHERE link_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( " . self::OPEN_TYPES_SQL . " ) AND status = %s GROUP BY link_id", $args ) );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$counts = array();
@@ -942,8 +1069,12 @@ class Erdo_Draft_Links_DB {
 
 		switch ( $query['status'] ?? 'all' ) {
 			case 'open':
-				$where[] = 'status = %s AND type IN ( %s, %s, %s )';
-				array_push( $args, self::FEEDBACK_STATUS_OPEN, self::FEEDBACK_TYPE_COMMENT, self::FEEDBACK_TYPE_ANNOTATION, self::FEEDBACK_TYPE_CHANGES );
+				$where[] = 'status = %s AND type IN ( ' . self::OPEN_TYPES_SQL . ' )';
+				$args[]  = self::FEEDBACK_STATUS_OPEN;
+				break;
+			case 'internal':
+				$where[] = 'type = %s';
+				$args[]  = self::FEEDBACK_TYPE_INTERNAL;
 				break;
 			case 'resolved':
 				$where[] = 'status = %s AND type <> %s';
@@ -1010,6 +1141,32 @@ class Erdo_Draft_Links_DB {
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 
 		return (array) $rows;
+	}
+
+	/**
+	 * Invited reviewers to remind once: no decision yet, and the link either
+	 * expires within a day or (without an expiry) was sent three days ago.
+	 *
+	 * @return object[]
+	 */
+	public function get_links_to_remind(): array {
+		global $wpdb;
+
+		$table = esc_sql( $this->table );
+		$now   = time();
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table}` WHERE remind = 1 AND reminded_at IS NULL AND invited_email <> '' AND is_active = 1 AND review_status = %s AND invited_at <= %s AND ( ( expires_at IS NOT NULL AND expires_at > %s AND expires_at <= %s ) OR ( expires_at IS NULL AND invited_at <= %s ) ) LIMIT 100",
+				self::REVIEW_PENDING,
+				gmdate( 'Y-m-d H:i:s', $now - 12 * HOUR_IN_SECONDS ),
+				gmdate( 'Y-m-d H:i:s', $now ),
+				gmdate( 'Y-m-d H:i:s', $now + DAY_IN_SECONDS ),
+				gmdate( 'Y-m-d H:i:s', $now - 3 * DAY_IN_SECONDS )
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 	}
 
 	public function mark_expiry_notified( object $link ): void {

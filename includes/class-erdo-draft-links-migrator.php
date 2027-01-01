@@ -46,10 +46,24 @@ class Erdo_Draft_Links_Migrator {
 		$this->encrypt_plaintext_tokens();
 		$this->move_legacy_replies();
 		$this->store_default_options();
+		if ( $installed && version_compare( $installed, '2.1.0', '<' ) ) {
+			$this->mark_existing_feedback_notified();
+		}
 
 		update_option( self::VERSION_OPTION, ERDO_DRAFT_LINKS_DB_VERSION );
 		update_option( self::FLUSH_RULES_OPTION, 1 );
 		delete_option( self::LOCK_OPTION );
+	}
+
+	/**
+	 * 2.1 combines new comments into one email and tracks which were sent.
+	 * Everything older was emailed right away at the time.
+	 */
+	private function mark_existing_feedback_notified(): void {
+		global $wpdb;
+		$table = esc_sql( $this->db->get_feedback_table_name() );
+		// phpcs:ignore WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		$wpdb->query( "UPDATE `{$table}` SET notified_at = created_at WHERE notified_at IS NULL" );
 	}
 
 	/**

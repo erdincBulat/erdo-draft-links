@@ -76,6 +76,13 @@ class Erdo_Draft_Links_Admin {
 							'default' => 0,
 							'minimum' => 0,
 						),
+						// "pending": show the changes to a published post that
+						// aren't published yet.
+						'source'        => array(
+							'type'    => 'string',
+							'default' => '',
+							'enum'    => array( '', Erdo_Draft_Links_DB::SOURCE_PENDING ),
+						),
 					)
 				),
 			)
@@ -109,6 +116,21 @@ class Erdo_Draft_Links_Admin {
 							'type'              => 'string',
 							'default'           => '',
 							'sanitize_callback' => 'sanitize_text_field',
+						),
+						// Empty removes the password / limit; leave out to keep it.
+						'password'      => array(
+							'type' => 'string',
+						),
+						'max_views'     => array(
+							'type'    => 'integer',
+							'minimum' => 0,
+						),
+						'is_active'     => array(
+							'type' => 'boolean',
+						),
+						'reopen_review' => array(
+							'type'    => 'boolean',
+							'default' => false,
 						),
 					)
 				),
@@ -156,7 +178,8 @@ class Erdo_Draft_Links_Admin {
 
 		return new WP_REST_Response(
 			array(
-				'links'      => array_map( fn( $link ) => $this->link_to_response( $link ), $links ),
+				'links'       => array_map( fn( $link ) => $this->link_to_response( $link ), $links ),
+				'has_pending' => null !== Erdo_Draft_Links_Pending::revision( $post_id ),
 				'review'     => $this->review->get_post_review( $post_id ),
 				'open_count' => $this->db->count_open_feedback( $post_id ),
 			),
@@ -197,6 +220,8 @@ class Erdo_Draft_Links_Admin {
 				'created_by'    => get_current_user_id(),
 				'password_hash' => '' !== $password ? wp_hash_password( $password ) : '',
 				'max_views'     => (int) $request->get_param( 'max_views' ),
+				// Drafts always show their latest saved version anyway.
+				'source'        => is_post_status_viewable( $post->post_status ) || 'private' === $post->post_status ? (string) $request->get_param( 'source' ) : '',
 			)
 		);
 
@@ -227,11 +252,23 @@ class Erdo_Draft_Links_Admin {
 		if ( ! $link || (int) $link->post_id !== $post_id ) {
 			return new WP_REST_Response( array( 'error' => __( 'This link does not belong to that post.', 'erdo-draft-links' ) ), 404 );
 		}
-		if ( ! $link->is_active ) {
-			return new WP_REST_Response( array( 'error' => __( 'This link was turned off. Generate a new one instead.', 'erdo-draft-links' ) ), 400 );
+		$turn_on = true === $request->get_param( 'is_active' );
+		if ( ! $link->is_active && ! $turn_on ) {
+			return new WP_REST_Response( array( 'error' => __( 'This link was turned off. Turn it on again first.', 'erdo-draft-links' ) ), 400 );
 		}
 
 		$fields = array();
+		if ( $turn_on ) {
+			$fields = self::turn_on_fields( $link, $this->token );
+		}
+		if ( null !== $request->get_param( 'password' ) ) {
+			$password                = (string) $request->get_param( 'password' );
+			$fields['password_hash'] = '' !== $password ? wp_hash_password( $password ) : '';
+		}
+		if ( null !== $request->get_param( 'max_views' ) ) {
+			$max_views           = (int) $request->get_param( 'max_views' );
+			$fields['max_views'] = $max_views > 0 ? $max_views : null;
+		}
 		if ( null !== $request->get_param( 'label' ) ) {
 			$fields['label'] = mb_substr( (string) $request->get_param( 'label' ), 0, 100 );
 		}
@@ -246,8 +283,23 @@ class Erdo_Draft_Links_Admin {
 		if ( $fields ) {
 			$this->db->update_link( (int) $link->id, $fields );
 		}
+		if ( $request->get_param( 'reopen_review' ) ) {
+			$this->review->reopen( $link );
+		}
 
 		return new WP_REST_Response( $this->link_to_response( $this->db->get_link_by_id( (int) $link->id ) ), 200 );
+	}
+
+	/**
+	 * Turning a link back on. One that expired meanwhile gets the default
+	 * duration, or it would be on but still not open.
+	 */
+	public static function turn_on_fields( object $link, Erdo_Draft_Links_Token $token ): array {
+		$fields = array( 'is_active' => 1 );
+		if ( $token->is_expired( $link->expires_at ) ) {
+			$fields['expires_at'] = $token->compute_expires_at( (string) Erdo_Draft_Links_Settings::get( 'default_expiry' ) );
+		}
+		return $fields;
 	}
 
 	public function rest_revoke_link( WP_REST_Request $request ): WP_REST_Response {
@@ -441,6 +493,7 @@ class Erdo_Draft_Links_Admin {
 				'nonce'         => wp_create_nonce( 'wp_rest' ),
 				'postTypes'     => Erdo_Draft_Links_Post_Types::get_supported(),
 				'defaultExpiry' => Erdo_Draft_Links_Settings::get( 'default_expiry' ),
+				'canInvite'     => Erdo_Draft_Links_Invites::can_invite( (int) get_the_ID() ),
 				'expiries'      => array(
 					array( 'value' => '24h',    'label' => __( '24 Hours', 'erdo-draft-links' ) ),
 					array( 'value' => '48h',    'label' => __( '48 Hours', 'erdo-draft-links' ) ),
@@ -580,6 +633,10 @@ class Erdo_Draft_Links_Admin {
 			'last_viewed_at'  => $link->last_viewed_at ? gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $link->last_viewed_at ) ) : null,
 			'has_password'    => '' !== (string) $link->password_hash,
 			'is_active'       => (bool) $link->is_active,
+			'source'          => (string) $link->source,
+			'invited_email'   => (string) $link->invited_email,
+			'remind'          => (bool) $link->remind,
+			'is_closed'       => $this->review->is_closed( $link ),
 		) + $this->review->get_link_review( $link );
 	}
 

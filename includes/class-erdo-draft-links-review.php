@@ -16,11 +16,13 @@ class Erdo_Draft_Links_Review {
 	private Erdo_Draft_Links_DB $db;
 	private Erdo_Draft_Links_Session $session;
 	private Erdo_Draft_Links_Notifications $notifications;
+	private Erdo_Draft_Links_Digest $digest;
 
-	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Notifications $notifications ) {
+	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Notifications $notifications, Erdo_Draft_Links_Digest $digest ) {
 		$this->db            = $db;
 		$this->session       = $session;
 		$this->notifications = $notifications;
+		$this->digest        = $digest;
 	}
 
 	public function register( Erdo_Draft_Links_Loader $loader ): void {
@@ -106,11 +108,14 @@ class Erdo_Draft_Links_Review {
 			return new WP_Error( 'erdo_missing_message', __( 'Please describe the changes you would like.', 'erdo-draft-links' ), array( 'status' => 400 ) );
 		}
 
+		$email = sanitize_email( (string) $request->get_param( 'email' ) );
+		$error = $this->check_open( $session['link'], $email );
+		if ( $error ) {
+			return $error;
+		}
 		if ( ! Erdo_Draft_Links_Throttle::allow_post( $session['link_id'] ) ) {
 			return Erdo_Draft_Links_Throttle::error();
 		}
-
-		$email = sanitize_email( (string) $request->get_param( 'email' ) );
 
 		$this->record( $session['link'], $decision, $name, $message, is_email( $email ) ? $email : '' );
 
@@ -119,11 +124,12 @@ class Erdo_Draft_Links_Review {
 
 	public function record( object $link, string $decision, string $name, string $message, string $email = '' ): void {
 		$post_id  = (int) $link->post_id;
-		$modified = (string) get_post_field( 'post_modified_gmt', $post_id );
+		$modified = Erdo_Draft_Links_Pending::modified( $link );
+		$comments = $this->digest->take( (int) $link->id );
 
 		$this->db->record_review( (int) $link->id, $decision, $name, $modified );
 
-		$this->db->add_feedback(
+		$item_id = $this->db->add_feedback(
 			$post_id,
 			(int) $link->id,
 			$name,
@@ -131,8 +137,10 @@ class Erdo_Draft_Links_Review {
 			array(
 				'type'         => Erdo_Draft_Links_DB::REVIEW_APPROVED === $decision ? Erdo_Draft_Links_DB::FEEDBACK_TYPE_APPROVAL : Erdo_Draft_Links_DB::FEEDBACK_TYPE_CHANGES,
 				'author_email' => $email,
+				'client_info'  => Erdo_Draft_Links_Client_Info::summary(),
 			)
 		);
+		$this->db->mark_notified( array( $item_id ) );
 
 		update_post_meta(
 			$post_id,
@@ -143,10 +151,11 @@ class Erdo_Draft_Links_Review {
 				'reviewer' => $name,
 				'at'       => gmdate( 'Y-m-d H:i:s' ),
 				'modified' => $modified,
+				'source'   => (string) ( $link->source ?? '' ),
 			)
 		);
 
-		$this->notifications->review( $link, $decision, $name, $message );
+		$this->notifications->review( $link, $decision, $name, $message, $comments );
 
 		/**
 		 * Fires after a reviewer approved a draft or requested changes.
@@ -175,7 +184,13 @@ class Erdo_Draft_Links_Review {
 			'reviewer' => (string) ( $meta['reviewer'] ?? '' ),
 			'at'       => ! empty( $meta['at'] ) ? gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $meta['at'] ) ) : '',
 			'link_id'  => (int) ( $meta['link_id'] ?? 0 ),
-			'is_stale' => $this->is_stale( $post_id, (string) ( $meta['modified'] ?? '' ) ),
+			'is_stale' => $this->is_stale(
+				(object) array(
+					'post_id' => $post_id,
+					'source'  => (string) ( $meta['source'] ?? '' ),
+				),
+				(string) ( $meta['modified'] ?? '' )
+			),
 		);
 	}
 
@@ -198,15 +213,50 @@ class Erdo_Draft_Links_Review {
 			'review_status' => $status,
 			'reviewed_at'   => $link->reviewed_at ? gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $link->reviewed_at ) ) : null,
 			'reviewer_name' => (string) $link->reviewer_name,
-			'is_stale'      => Erdo_Draft_Links_DB::REVIEW_PENDING !== $status && $this->is_stale( (int) $link->post_id, (string) $link->reviewed_modified ),
+			'is_stale'      => Erdo_Draft_Links_DB::REVIEW_PENDING !== $status && $this->is_stale( $link, (string) $link->reviewed_modified ),
 		);
 	}
 
-	private function is_stale( int $post_id, string $reviewed_modified ): bool {
+	/**
+	 * With "close the review after an approval" on, an approved link takes no
+	 * more feedback until the content changes or an editor reopens it.
+	 */
+	public function is_closed( ?object $link ): bool {
+		return $link
+			&& Erdo_Draft_Links_Settings::get( 'lock_approved' )
+			&& Erdo_Draft_Links_DB::REVIEW_APPROVED === (string) $link->review_status
+			&& ! $this->is_stale( $link, (string) $link->reviewed_modified );
+	}
+
+	/**
+	 * Why a reviewer can't submit right now, or null if they can.
+	 */
+	public function check_open( object $link, string $email ): ?WP_Error {
+		if ( $this->is_closed( $link ) ) {
+			return new WP_Error( 'erdo_review_closed', __( 'This draft was approved and the review is closed. Ask the author if something still needs to change.', 'erdo-draft-links' ), array( 'status' => 403 ) );
+		}
+		if ( Erdo_Draft_Links_Settings::get( 'require_email' ) && ! is_email( $email ) ) {
+			return new WP_Error( 'erdo_missing_email', __( 'Please enter your email address.', 'erdo-draft-links' ), array( 'status' => 400 ) );
+		}
+		return null;
+	}
+
+	/**
+	 * Editor action: back to "waiting", so the reviewer can go on.
+	 */
+	public function reopen( object $link ): void {
+		$this->db->update_link( (int) $link->id, array( 'review_status' => Erdo_Draft_Links_DB::REVIEW_PENDING ) );
+		$meta = get_post_meta( (int) $link->post_id, self::META_KEY, true );
+		if ( is_array( $meta ) && (int) ( $meta['link_id'] ?? 0 ) === (int) $link->id ) {
+			delete_post_meta( (int) $link->post_id, self::META_KEY );
+		}
+	}
+
+	private function is_stale( object $link, string $reviewed_modified ): bool {
 		if ( '' === $reviewed_modified ) {
 			return false;
 		}
-		$current = (string) get_post_field( 'post_modified_gmt', $post_id );
+		$current = Erdo_Draft_Links_Pending::modified( $link );
 		return '' !== $current && strtotime( $current ) > strtotime( $reviewed_modified );
 	}
 }

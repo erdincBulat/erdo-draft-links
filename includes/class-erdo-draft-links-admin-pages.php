@@ -195,7 +195,7 @@ class Erdo_Draft_Links_Admin_Pages {
 			$this->redirect( 'links', 'delete' === $action ? 'bulk_deleted' : 'bulk_revoked', $done );
 		}
 
-		if ( ! in_array( $action, array( 'erdo_draft_link_revoke', 'erdo_draft_link_delete', 'erdo_draft_link_extend' ), true ) ) {
+		if ( ! in_array( $action, array( 'erdo_draft_link_revoke', 'erdo_draft_link_restore', 'erdo_draft_link_delete', 'erdo_draft_link_extend' ), true ) ) {
 			return;
 		}
 
@@ -212,6 +212,10 @@ class Erdo_Draft_Links_Admin_Pages {
 				$this->db->revoke_link_by_id( $link_id );
 				$this->redirect( 'links', 'revoked' );
 				break;
+			case 'erdo_draft_link_restore':
+				$this->db->update_link( $link_id, Erdo_Draft_Links_Admin::turn_on_fields( $link, $this->token ) );
+				$this->redirect( 'links', 'restored' );
+				break;
 			case 'erdo_draft_link_delete':
 				$this->db->delete_link_by_id( $link_id );
 				$this->redirect( 'links', 'deleted' );
@@ -223,7 +227,81 @@ class Erdo_Draft_Links_Admin_Pages {
 		}
 	}
 
+	/**
+	 * Downloads the feedback of the current view as CSV: a record of who
+	 * asked for what and who approved it, for the project file or a client.
+	 *
+	 * @return never
+	 */
+	private function export_feedback(): void {
+		check_admin_referer( 'erdo_draft_feedback_export' );
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'erdo-draft-links' ), '', array( 'response' => 403 ) );
+		}
+
+		$table = new Erdo_Draft_Links_Feedback_List( $this->db, $this->scope_author_id() );
+		$query = $table->current_query();
+
+		nocache_headers();
+		header( 'Content-Type: text/csv; charset=utf-8' );
+		header( 'Content-Disposition: attachment; filename="draft-feedback-' . gmdate( 'Y-m-d' ) . '.csv"' );
+
+		// phpcs:disable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite, WordPress.WP.AlternativeFunctions.file_system_operations_fclose -- streams to the browser, not to a file.
+		$out = fopen( 'php://output', 'w' );
+		fwrite( $out, "\xEF\xBB\xBF" ); // Lets Excel recognise UTF-8.
+		$this->csv_row( $out, array( __( 'Date', 'erdo-draft-links' ), __( 'Post', 'erdo-draft-links' ), __( 'Link', 'erdo-draft-links' ), __( 'Type', 'erdo-draft-links' ), __( 'Name', 'erdo-draft-links' ), __( 'Email', 'erdo-draft-links' ), __( 'Text on the page', 'erdo-draft-links' ), __( 'Suggested text', 'erdo-draft-links' ), __( 'Message', 'erdo-draft-links' ), __( 'Status', 'erdo-draft-links' ) ) );
+
+		for ( $page = 1; $page <= 100; $page++ ) {
+			$items = $this->db->get_feedback_paginated( $page, 200, $query );
+			if ( ! $items ) {
+				break;
+			}
+			$replies = $this->db->get_replies( wp_list_pluck( $items, 'id' ) );
+			_prime_post_caches( array_map( 'intval', wp_list_pluck( $items, 'post_id' ) ), false, false );
+			$this->db->prime_links( wp_list_pluck( $items, 'link_id' ) );
+
+			foreach ( $items as $item ) {
+				foreach ( array_merge( array( $item ), $replies[ (int) $item->id ] ?? array() ) as $row ) {
+					$post = get_post( (int) $row->post_id );
+					$link = (int) $row->link_id ? $this->db->get_link_by_id( (int) $row->link_id ) : null;
+					$this->csv_row(
+						$out,
+						array(
+							get_date_from_gmt( $row->created_at, 'Y-m-d H:i' ),
+							$post ? html_entity_decode( $post->post_title, ENT_QUOTES | ENT_HTML5, 'UTF-8' ) : '#' . (int) $row->post_id,
+							$link ? (string) $link->label : '',
+							(int) $row->parent_id ? 'reply' : (string) $row->type,
+							(string) $row->author_name,
+							(string) $row->author_email,
+							(string) $row->quote,
+							(string) $row->suggestion,
+							(string) $row->message,
+							(int) $row->parent_id ? '' : ( '' !== (string) $row->outcome ? (string) $row->outcome : ( Erdo_Draft_Links_DB::FEEDBACK_TYPE_APPROVAL === $row->type ? '' : Erdo_Draft_Links_DB::get_feedback_status_label( (string) $row->status ) ) ),
+						)
+					);
+				}
+			}
+		}
+		fclose( $out );
+		// phpcs:enable WordPress.WP.AlternativeFunctions.file_system_operations_fopen, WordPress.WP.AlternativeFunctions.file_system_operations_fwrite, WordPress.WP.AlternativeFunctions.file_system_operations_fclose
+		exit;
+	}
+
+	/**
+	 * Reviewers write these texts, so nothing may run as a spreadsheet formula.
+	 *
+	 * @param resource $out
+	 * @param string[] $cells
+	 */
+	private function csv_row( $out, array $cells ): void {
+		fputcsv( $out, array_map( static fn( string $cell ): string => preg_match( '/^[=+\-@\t\r]/', $cell ) ? "'" . $cell : $cell, $cells ), ',', '"', '' );
+	}
+
 	private function handle_feedback_action( string $action ): void {
+		if ( 'erdo_draft_feedback_export' === $action ) {
+			$this->export_feedback();
+		}
+
 		// Reply (POST from the row's own form).
 		if ( 'erdo_draft_feedback_reply' === $action && isset( $_POST['feedback_id'] ) ) {
 			$id = absint( $_POST['feedback_id'] );
@@ -363,6 +441,9 @@ class Erdo_Draft_Links_Admin_Pages {
 		?>
 		<div class="wrap erdo-dl-admin">
 			<h1 class="wp-heading-inline"><?php esc_html_e( 'Feedback', 'erdo-draft-links' ); ?></h1>
+			<?php if ( $table->has_items() ) : ?>
+				<a href="<?php echo esc_url( $table->export_url() ); ?>" class="page-title-action"><?php esc_html_e( 'Export CSV', 'erdo-draft-links' ); ?></a>
+			<?php endif; ?>
 			<hr class="wp-header-end">
 			<?php
 			$this->render_notice();
@@ -395,6 +476,7 @@ class Erdo_Draft_Links_Admin_Pages {
 
 		$messages = array(
 			'revoked'               => __( 'Link turned off.', 'erdo-draft-links' ),
+			'restored'              => __( 'Link turned on again.', 'erdo-draft-links' ),
 			'deleted'               => __( 'Link deleted.', 'erdo-draft-links' ),
 			'extended'              => __( 'Link now expires in 7 days.', 'erdo-draft-links' ),
 			/* translators: %d: number of links */

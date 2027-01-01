@@ -9,7 +9,9 @@ class Erdo_Draft_Links_Frontend {
 	 * Added to the URL visitors land on after opening a link. Page caches key
 	 * on the URL, so without it a 404 cached for someone without the cookie
 	 * (or the public copy of a published post) would be served to reviewers.
-	 * Requests carrying it are never cached.
+	 * Requests carrying it are never cached. Its value is the link's id: with
+	 * several links to one post (say, the live page and its unpublished
+	 * changes) it says which one was opened. It grants nothing by itself.
 	 */
 	const PREVIEW_ARG = 'erdo_preview';
 
@@ -22,20 +24,26 @@ class Erdo_Draft_Links_Frontend {
 	private Erdo_Draft_Links_Session $session;
 	private Erdo_Draft_Links_Status_Page $status_page;
 	private Erdo_Draft_Links_Notifications $notifications;
+	private Erdo_Draft_Links_Review $review;
+	private Erdo_Draft_Links_Digest $digest;
 
 	private ?int $active_link_id = null;
 	private ?int $active_post_id = null;
 	private ?object $active_link = null;
 
+	private static int $previewed_id = 0;
+
 	/** The main query whose statuses were expanded for a preview visitor. */
 	private ?WP_Query $preview_query = null;
 
-	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Token $token, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Status_Page $status_page, Erdo_Draft_Links_Notifications $notifications ) {
+	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Token $token, Erdo_Draft_Links_Session $session, Erdo_Draft_Links_Status_Page $status_page, Erdo_Draft_Links_Notifications $notifications, Erdo_Draft_Links_Review $review, Erdo_Draft_Links_Digest $digest ) {
 		$this->db            = $db;
 		$this->token         = $token;
 		$this->session       = $session;
 		$this->status_page   = $status_page;
 		$this->notifications = $notifications;
+		$this->review        = $review;
+		$this->digest        = $digest;
 	}
 
 	public function register( Erdo_Draft_Links_Loader $loader ): void {
@@ -44,12 +52,14 @@ class Erdo_Draft_Links_Frontend {
 		$loader->add_action( 'init', $this, 'maybe_flush_rewrite_rules', 99 );
 		$loader->add_filter( 'query_vars', $this, 'add_query_var' );
 
-		// Priority 1: intercept token URL before any other processing.
-		$loader->add_action( 'template_redirect', $this, 'handle_token_request', 1 );
+		// Priority 0: intercept token URLs before anything else, including
+		// coming-soon modes that answer on template_redirect themselves.
+		$loader->add_action( 'template_redirect', $this, 'handle_token_request', 0 );
 
 		// Priority 1: runs before WP_Query builds SQL; adds draft to allowed statuses.
 		$loader->add_action( 'pre_get_posts', $this, 'allow_draft_for_cookie', 1, 1 );
 		$loader->add_filter( 'posts_where', $this, 'limit_to_shared_post', PHP_INT_MAX, 2 );
+		$loader->add_filter( 'the_posts', $this, 'show_pending_changes', 10, 2 );
 
 		// Grants edit_post/read_post for the shared post only, so page builders (e.g.
 		// Elementor) and block bindings render for visitors with a preview cookie.
@@ -59,7 +69,7 @@ class Erdo_Draft_Links_Frontend {
 		// so WordPress' separate post password isn't asked for on top of it.
 		$loader->add_filter( 'post_password_required', $this, 'skip_post_password', 10, 2 );
 
-		// Priority 5: after the token redirect (priority 1) has had a chance to run/exit.
+		// Priority 5: after the token redirect (priority 0) has had a chance to run/exit.
 		$loader->add_action( 'template_redirect', $this, 'handle_feedback_submission', 5 );
 
 		// The review bar is built by JS in a Shadow DOM and mounted on <html>, so
@@ -141,7 +151,7 @@ class Erdo_Draft_Links_Frontend {
 			$dead_state = Erdo_Draft_Links_Status_Page::STATE_REVOKED;
 		} elseif ( $this->token->is_expired( $link->expires_at ) ) {
 			$dead_state = Erdo_Draft_Links_Status_Page::STATE_EXPIRED;
-		} elseif ( null !== $link->max_views && (int) $link->view_count >= (int) $link->max_views ) {
+		} elseif ( null !== $link->max_views && (int) $link->view_count >= (int) $link->max_views && ! current_user_can( 'edit_post', (int) $link->post_id ) ) {
 			$dead_state = Erdo_Draft_Links_Status_Page::STATE_LIMIT;
 		}
 
@@ -163,6 +173,14 @@ class Erdo_Draft_Links_Frontend {
 		$post = get_post( (int) $link->post_id );
 		if ( ! $post || ! self::is_shareable_status( $post->post_status ) ) {
 			$this->status_page->render( Erdo_Draft_Links_Status_Page::STATE_UNAVAILABLE );
+		}
+
+		// The team checking its own link isn't a client opening it: no password,
+		// no view counted, no "first opened" email.
+		if ( current_user_can( 'edit_post', (int) $post->ID ) ) {
+			$this->session->start( $link );
+			wp_safe_redirect( add_query_arg( self::PREVIEW_ARG, (int) $link->id, get_permalink( $post ) ) );
+			exit;
 		}
 
 		if ( '' !== (string) $link->password_hash ) {
@@ -189,7 +207,7 @@ class Erdo_Draft_Links_Frontend {
 
 		$this->session->start( $link );
 
-		wp_safe_redirect( add_query_arg( self::PREVIEW_ARG, '1', get_permalink( (int) $link->post_id ) ) );
+		wp_safe_redirect( add_query_arg( self::PREVIEW_ARG, (int) $link->id, get_permalink( (int) $link->post_id ) ) );
 		exit;
 	}
 
@@ -344,10 +362,13 @@ class Erdo_Draft_Links_Frontend {
 		// A reviewer may hold cookies for several links (e.g. two drafts sent
 		// to the same client); use the one issued for the post being queried.
 		$cookie_data = null;
+		// phpcs:ignore WordPress.Security.NonceVerification.Recommended -- only picks between sessions the visitor already holds.
+		$opened_id = isset( $_GET[ self::PREVIEW_ARG ] ) ? absint( $_GET[ self::PREVIEW_ARG ] ) : 0;
 		foreach ( $this->session->all() as $session ) {
 			if ( $this->query_targets_post( $query, $session['post_id'] ) ) {
-				$cookie_data = $session;
-				break;
+				if ( null === $cookie_data || $session['link_id'] === $opened_id ) {
+					$cookie_data = $session;
+				}
 			}
 		}
 		if ( null === $cookie_data ) {
@@ -364,6 +385,7 @@ class Erdo_Draft_Links_Frontend {
 		$this->active_link_id = $cookie_data['link_id'];
 		$this->active_post_id = $active_post_id;
 		$this->active_link    = $cookie_data['link'];
+		self::$previewed_id   = $active_post_id;
 
 		// This response shows draft content via a temporary preview cookie and
 		// may include feedback status that changes over time. Prevent caching
@@ -430,6 +452,26 @@ class Erdo_Draft_Links_Frontend {
 		$placeholders = implode( ', ', array_fill( 0, count( $public ), '%s' ) );
 		// phpcs:ignore WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber -- only %s placeholders are interpolated.
 		return $where . $wpdb->prepare( " AND ( {$wpdb->posts}.ID = %d OR {$wpdb->posts}.post_status IN ( {$placeholders} ) )", array_merge( array( (int) $this->active_post_id ), $public ) );
+	}
+
+	/**
+	 * The post this request shows through a share link, or 0. For code that
+	 * has to let invited reviewers through (coming-soon modes, caches).
+	 */
+	public static function previewed_post_id(): int {
+		return self::$previewed_id;
+	}
+
+	/**
+	 * @param mixed $posts
+	 * @param mixed $query
+	 * @return mixed
+	 */
+	public function show_pending_changes( $posts, $query ) {
+		if ( null === $this->preview_query || $query !== $this->preview_query || ! $this->active_link || ! is_array( $posts ) ) {
+			return $posts;
+		}
+		return Erdo_Draft_Links_Pending::apply( $posts, $this->active_link );
 	}
 
 	/**
@@ -529,8 +571,11 @@ class Erdo_Draft_Links_Frontend {
 				'cssUrl'      => add_query_arg( 'ver', ERDO_DRAFT_LINKS_VERSION, plugins_url( 'assets/css/review-bar.css', ERDO_DRAFT_LINKS_PLUGIN_FILE ) ),
 				'site'        => wp_strip_all_tags( get_bloginfo( 'name' ) ),
 				'isPublished' => 'publish' === get_post_status( $this->active_post_id ),
+				'isPending'   => $link && Erdo_Draft_Links_Pending::is_pending( $link ) && Erdo_Draft_Links_Pending::revision( (int) $link->post_id ),
 				'expiresAt'   => $link && $link->expires_at ? gmdate( 'Y-m-d\TH:i:s\Z', strtotime( $link->expires_at . ' UTC' ) ) : null,
 				'locale'      => str_replace( '_', '-', determine_locale() ),
+				'version'     => $link ? Erdo_Draft_Links_Pending::modified( $link ) : '',
+				'requireEmail' => (bool) Erdo_Draft_Links_Settings::get( 'require_email' ),
 				'changesNote' => Erdo_Draft_Links_AI::get_note( (int) $this->active_post_id )['text'],
 				'i18n'        => $this->review_bar_strings(),
 			)
@@ -545,6 +590,7 @@ class Erdo_Draft_Links_Frontend {
 			'draftPreview'       => __( 'Draft preview', 'erdo-draft-links' ),
 			'whatChanged'        => __( 'What’s new since your last review', 'erdo-draft-links' ),
 			'preview'            => __( 'Preview', 'erdo-draft-links' ),
+			'pendingPreview'     => __( 'Unpublished changes', 'erdo-draft-links' ),
 			/* translators: %s: relative time, e.g. "in 3 days" */
 			'expires'            => __( 'Link expires %s', 'erdo-draft-links' ),
 			'reviewBar'          => __( 'Review toolbar', 'erdo-draft-links' ),
@@ -594,6 +640,19 @@ class Erdo_Draft_Links_Frontend {
 			'thanksChanges'      => __( 'Thanks! The author has your change requests.', 'erdo-draft-links' ),
 			'thanksComment'      => __( 'Comment sent.', 'erdo-draft-links' ),
 			'thanksNote'         => __( 'Note added.', 'erdo-draft-links' ),
+			'yourEmailRequired'  => __( 'Your email', 'erdo-draft-links' ),
+			'commentTab'         => __( 'Comment', 'erdo-draft-links' ),
+			'suggestTab'         => __( 'Suggest new text', 'erdo-draft-links' ),
+			'suggestLabel'       => __( 'Change the text to', 'erdo-draft-links' ),
+			'suggestWhy'         => __( 'Why? (optional)', 'erdo-draft-links' ),
+			'suggestSame'        => __( 'Change the text first, then send it.', 'erdo-draft-links' ),
+			'suggestItem'        => __( 'Text suggestion', 'erdo-draft-links' ),
+			'accepted'           => __( 'Accepted', 'erdo-draft-links' ),
+			'declined'           => __( 'Not used', 'erdo-draft-links' ),
+			'newReply'           => __( 'You have a new reply.', 'erdo-draft-links' ),
+			'pageUpdated'        => __( 'This page was just updated.', 'erdo-draft-links' ),
+			'reload'             => __( 'Show the new version', 'erdo-draft-links' ),
+			'closed'             => __( 'This draft was approved and the review is closed.', 'erdo-draft-links' ),
 			'error'              => __( 'An error occurred. Please try again.', 'erdo-draft-links' ),
 			'loadError'          => __( 'Could not load the conversation.', 'erdo-draft-links' ),
 		);
@@ -619,6 +678,12 @@ class Erdo_Draft_Links_Frontend {
 					<label for="erdo-feedback-name"><?php esc_html_e( 'Your name', 'erdo-draft-links' ); ?></label><br />
 					<input type="text" id="erdo-feedback-name" name="erdo_feedback_name" maxlength="100" required="required" />
 				</p>
+				<?php if ( Erdo_Draft_Links_Settings::get( 'require_email' ) ) : ?>
+				<p>
+					<label for="erdo-feedback-email"><?php esc_html_e( 'Your email', 'erdo-draft-links' ); ?></label><br />
+					<input type="email" id="erdo-feedback-email" name="erdo_feedback_email" maxlength="100" required="required" />
+				</p>
+				<?php endif; ?>
 				<p>
 					<label for="erdo-feedback-message"><?php esc_html_e( 'Your comment', 'erdo-draft-links' ); ?></label><br />
 					<textarea id="erdo-feedback-message" name="erdo_feedback_message" rows="4" cols="50" maxlength="5000" required="required"></textarea>
@@ -651,21 +716,26 @@ class Erdo_Draft_Links_Frontend {
 		$name    = mb_substr( $name, 0, 100 );
 		$message = mb_substr( $message, 0, 5000 );
 
+		$email = isset( $_POST['erdo_feedback_email'] ) ? sanitize_email( wp_unslash( $_POST['erdo_feedback_email'] ) ) : '';
+		$error = $this->review->check_open( $cookie_data['link'], $email );
+		if ( $error ) {
+			wp_die( esc_html( $error->get_error_message() ), '', array( 'response' => (int) $error->get_error_data()['status'], 'back_link' => true ) );
+		}
 		if ( ! Erdo_Draft_Links_Throttle::allow_post( $cookie_data['link_id'] ) ) {
 			wp_die( esc_html( Erdo_Draft_Links_Throttle::error()->get_error_message() ), '', array( 'response' => 429, 'back_link' => true ) );
 		}
 
 		$post_id     = $cookie_data['post_id'];
-		$feedback_id = $this->db->add_feedback( $post_id, $cookie_data['link_id'], $name, $message );
+		$feedback_id = $this->db->add_feedback( $post_id, $cookie_data['link_id'], $name, $message, array( 'client_info' => Erdo_Draft_Links_Client_Info::summary(), 'author_email' => is_email( $email ) ? $email : '' ) );
 
 		if ( $feedback_id ) {
-			$this->notifications->feedback( $cookie_data['link'], $name, $message );
+			$this->digest->queue( $cookie_data['link_id'] );
 		}
 
 		wp_safe_redirect(
 			add_query_arg(
 				array(
-					self::PREVIEW_ARG => '1',
+					self::PREVIEW_ARG => $cookie_data['link_id'],
 					'erdo_feedback'   => 'sent',
 				),
 				get_permalink( $post_id )

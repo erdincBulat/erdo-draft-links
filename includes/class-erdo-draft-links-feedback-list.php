@@ -82,7 +82,7 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 		);
 	}
 
-	private function query( string $status ): array {
+	public function query( string $status ): array {
 		return array(
 			'status'    => $status,
 			'author_id' => $this->author_id,
@@ -91,11 +91,23 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 		);
 	}
 
+	public function current_query(): array {
+		return $this->query( $this->current_filter );
+	}
+
+	public function export_url(): string {
+		return wp_nonce_url(
+			Erdo_Draft_Links_Admin_Pages::url( 'feedback', array( 'action' => 'erdo_draft_feedback_export', 'feedback_status' => $this->current_filter ) + $this->filter_args() ),
+			'erdo_draft_feedback_export'
+		);
+	}
+
 	public function get_views(): array {
 		$labels = array(
 			'open'      => __( 'Open', 'erdo-draft-links' ),
 			'resolved'  => __( 'Resolved', 'erdo-draft-links' ),
 			'decisions' => __( 'Decisions', 'erdo-draft-links' ),
+			'internal'  => __( 'Team notes', 'erdo-draft-links' ),
 			'all'       => __( 'All', 'erdo-draft-links' ),
 		);
 
@@ -159,6 +171,8 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 		$types = array(
 			Erdo_Draft_Links_DB::FEEDBACK_TYPE_COMMENT    => array( 'comment', __( 'Comment', 'erdo-draft-links' ), 'admin-comments' ),
 			Erdo_Draft_Links_DB::FEEDBACK_TYPE_ANNOTATION => array( 'note', __( 'Note on page', 'erdo-draft-links' ), 'location' ),
+			Erdo_Draft_Links_DB::FEEDBACK_TYPE_SUGGESTION => array( 'note', __( 'Text suggestion', 'erdo-draft-links' ), 'editor-spellcheck' ),
+			Erdo_Draft_Links_DB::FEEDBACK_TYPE_INTERNAL   => array( 'internal', __( 'Team note', 'erdo-draft-links' ), 'lock' ),
 			Erdo_Draft_Links_DB::FEEDBACK_TYPE_APPROVAL   => array( 'approved', __( 'Approved', 'erdo-draft-links' ), 'yes-alt' ),
 			Erdo_Draft_Links_DB::FEEDBACK_TYPE_CHANGES    => array( 'changes', __( 'Changes requested', 'erdo-draft-links' ), 'edit' ),
 		);
@@ -180,8 +194,18 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 		}
 		$out .= '</div>';
 
+		if ( '' !== (string) $item->suggestion ) {
+			$out .= '<div class="erdo-dl-suggest"><del>' . nl2br( esc_html( $item->quote ) ) . '</del><ins>' . nl2br( esc_html( $item->suggestion ) ) . '</ins></div>';
+		} elseif ( '' !== (string) $item->quote ) {
+			$out .= '<blockquote class="erdo-dl-quote">' . esc_html( $item->quote ) . '</blockquote>';
+		}
 		if ( '' !== (string) $item->message ) {
 			$out .= '<div class="erdo-dl-fb-message">' . nl2br( esc_html( $item->message ) ) . '</div>';
+		}
+
+		$device = implode( ' · ', array_filter( array( (string) $item->client_info, str_replace( 'x', ' × ', (string) $item->viewport ) ) ) );
+		if ( '' !== $device ) {
+			$out .= '<div class="erdo-dl-cell-sub">' . esc_html( $device ) . '</div>';
 		}
 
 		$replies = $this->replies[ (int) $item->id ] ?? array();
@@ -192,7 +216,7 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 					'<li class="%1$s"><strong>%2$s</strong>%3$s <span class="erdo-dl-muted">%4$s</span><div>%5$s</div></li>',
 					(int) $reply->user_id > 0 ? 'is-staff' : '',
 					esc_html( $reply->author_name ),
-					(int) $reply->user_id > 0 ? ' <span class="erdo-dl-badge erdo-dl-badge--team">' . esc_html__( 'Team', 'erdo-draft-links' ) . '</span>' : '',
+					(int) $reply->user_id > 0 ? ' <span class="erdo-dl-badge erdo-dl-badge--team">' . ( (int) $reply->is_internal ? esc_html__( 'Team only', 'erdo-draft-links' ) : esc_html__( 'Team', 'erdo-draft-links' ) ) . '</span>' : '',
 					esc_html( $this->ago( $reply->created_at ) ),
 					nl2br( esc_html( $reply->message ) )
 				);
@@ -207,9 +231,11 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 			esc_attr( $form_id ),
 			/* translators: %s: reviewer name */
 			esc_html( sprintf( __( 'Reply to %s', 'erdo-draft-links' ), $item->author_name ) ),
-			'' !== (string) $item->author_email
+			(int) $item->is_internal
+				? esc_html__( 'Only your team sees this conversation.', 'erdo-draft-links' )
+				: ( '' !== (string) $item->author_email
 				? esc_html__( 'The reviewer gets an email with your reply and sees it on the draft.', 'erdo-draft-links' )
-				: esc_html__( 'The reviewer sees your reply next time they open the draft.', 'erdo-draft-links' ),
+				: esc_html__( 'The reviewer sees your reply next time they open the draft.', 'erdo-draft-links' ) ),
 			esc_html__( 'Send reply', 'erdo-draft-links' )
 		);
 
@@ -277,6 +303,11 @@ class Erdo_Draft_Links_Feedback_List extends WP_List_Table {
 	protected function column_status( $item ): string {
 		if ( Erdo_Draft_Links_DB::FEEDBACK_TYPE_APPROVAL === $item->type ) {
 			return '<span class="erdo-dl-muted">—</span>';
+		}
+		if ( '' !== (string) $item->outcome ) {
+			return 'accepted' === $item->outcome
+				? '<span class="erdo-dl-badge erdo-dl-badge--approved">' . esc_html__( 'Accepted', 'erdo-draft-links' ) . '</span>'
+				: '<span class="erdo-dl-badge erdo-dl-badge--off">' . esc_html__( 'Declined', 'erdo-draft-links' ) . '</span>';
 		}
 		return Erdo_Draft_Links_DB::FEEDBACK_STATUS_DONE === $item->status
 			? '<span class="erdo-dl-badge erdo-dl-badge--off">' . esc_html__( 'Resolved', 'erdo-draft-links' ) . '</span>'

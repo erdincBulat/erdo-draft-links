@@ -166,6 +166,9 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 				esc_html__( 'Turn off', 'erdo-draft-links' )
 			);
 		}
+		if ( ! $item->is_active && $post ) {
+			$actions['restore'] = sprintf( '<a href="%1$s">%2$s</a>', esc_url( $this->action_url( 'erdo_draft_link_restore', $item ) ), esc_html__( 'Turn on again', 'erdo-draft-links' ) );
+		}
 		$actions['delete'] = sprintf(
 			'<a href="%1$s" class="submitdelete" onclick="return confirm(\'%2$s\')">%3$s</a>',
 			esc_url( $this->action_url( 'erdo_draft_link_delete', $item ) ),
@@ -182,6 +185,9 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 			: '<span class="erdo-dl-muted">' . esc_html__( 'Untitled link', 'erdo-draft-links' ) . '</span>';
 
 		$notes = array();
+		if ( Erdo_Draft_Links_DB::SOURCE_PENDING === $item->source ) {
+			$notes[] = esc_html__( 'Unpublished changes', 'erdo-draft-links' );
+		}
 		if ( '' !== (string) $item->password_hash ) {
 			$notes[] = '<span class="dashicons dashicons-lock" aria-hidden="true"></span>' . esc_html__( 'Password', 'erdo-draft-links' );
 		}
@@ -191,6 +197,10 @@ class Erdo_Draft_Links_Admin_List extends WP_List_Table {
 		}
 		if ( $notes ) {
 			$out .= '<span class="erdo-dl-cell-sub">' . implode( ' · ', $notes ) . '</span>';
+		}
+		if ( '' !== (string) $item->invited_email ) {
+			/* translators: %s: email address */
+			$out .= '<span class="erdo-dl-cell-sub">' . esc_html( sprintf( __( 'Sent to %s', 'erdo-draft-links' ), $item->invited_email ) ) . '</span>';
 		}
 		return $out;
 	}

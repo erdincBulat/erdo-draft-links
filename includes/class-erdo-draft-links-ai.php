@@ -202,7 +202,7 @@ class Erdo_Draft_Links_AI {
 		$items   = array_values(
 			array_filter(
 				$this->db->get_feedback_for_post( $post_id ),
-				fn( $i ) => Erdo_Draft_Links_DB::FEEDBACK_STATUS_OPEN === $i->status && Erdo_Draft_Links_DB::FEEDBACK_TYPE_APPROVAL !== $i->type
+				fn( $i ) => Erdo_Draft_Links_DB::FEEDBACK_STATUS_OPEN === $i->status && ! in_array( $i->type, array( Erdo_Draft_Links_DB::FEEDBACK_TYPE_APPROVAL, Erdo_Draft_Links_DB::FEEDBACK_TYPE_INTERNAL ), true )
 			)
 		);
 		if ( ! $items ) {
@@ -212,11 +212,11 @@ class Erdo_Draft_Links_AI {
 		$replies = $this->db->get_replies( wp_list_pluck( $items, 'id' ) );
 		$lines   = array();
 		foreach ( $items as $item ) {
-			$line = sprintf( '[#%d] (%s) Reviewer: %s', (int) $item->id, $item->type, $this->clip( (string) $item->message, 1500 ) );
+			$line = sprintf( '[#%d] (%s) Reviewer: %s', (int) $item->id, $item->type, $this->clip( $this->item_text( $item ), 1500 ) );
 			if ( $item->selector ) {
 				$line .= ' [pinned to page element: ' . $this->clip( (string) $item->selector, 200 ) . ']';
 			}
-			foreach ( $replies[ (int) $item->id ] ?? array() as $reply ) {
+			foreach ( array_filter( $replies[ (int) $item->id ] ?? array(), static fn( $r ) => ! (int) $r->is_internal ) as $reply ) {
 				$line .= "\n    " . ( (int) $reply->user_id > 0 ? 'Editor' : 'Reviewer' ) . ': ' . $this->clip( (string) $reply->message, 600 );
 			}
 			$lines[] = $line;
@@ -283,9 +283,9 @@ class Erdo_Draft_Links_AI {
 			return $item;
 		}
 
-		$thread  = 'Reviewer: ' . $this->clip( (string) $item->message, 3000 );
+		$thread  = 'Reviewer: ' . $this->clip( $this->item_text( $item ), 3000 );
 		$replies = $this->db->get_replies( array( (int) $item->id ) );
-		foreach ( $replies[ (int) $item->id ] ?? array() as $reply ) {
+		foreach ( array_filter( $replies[ (int) $item->id ] ?? array(), static fn( $r ) => ! (int) $r->is_internal ) as $reply ) {
 			$thread .= "\n" . ( (int) $reply->user_id > 0 ? 'Editor' : 'Reviewer' ) . ': ' . $this->clip( (string) $reply->message, 1500 );
 		}
 
@@ -313,7 +313,7 @@ class Erdo_Draft_Links_AI {
 				'Translate the user message into the language with locale code %s. Keep the meaning and tone; keep names, URLs and code unchanged. If it is already in that language, return it unchanged. Return only the translation.',
 				$this->editor_locale()
 			),
-			$this->clip( (string) $item->message, 3000 )
+			$this->clip( '' !== (string) $item->message ? (string) $item->message : (string) $item->suggestion, 3000 )
 		);
 
 		return is_wp_error( $text ) ? $text : rest_ensure_response( array( 'text' => $text ) );
@@ -490,10 +490,23 @@ class Erdo_Draft_Links_AI {
 	 */
 	private function get_item( WP_REST_Request $request ) {
 		$item = $this->db->get_feedback_by_id( (int) $request['item_id'] );
-		if ( ! $item || (int) $item->post_id !== (int) $request['post_id'] || (int) $item->parent_id > 0 || '' === trim( (string) $item->message ) ) {
+		if ( ! $item || (int) $item->post_id !== (int) $request['post_id'] || (int) $item->parent_id > 0 || (int) $item->is_internal || '' === trim( $this->item_text( $item ) ) ) {
 			return new WP_Error( 'erdo_dl_ai_no_item', __( 'That feedback item was not found on this post.', 'erdo-draft-links' ), array( 'status' => 404 ) );
 		}
 		return $item;
+	}
+
+	/**
+	 * What the reviewer said, with the text on the page it is about.
+	 */
+	private function item_text( object $item ): string {
+		$text = (string) $item->message;
+		if ( '' !== (string) $item->suggestion ) {
+			$text = trim( sprintf( 'Change "%1$s" to "%2$s". %3$s', $item->quote, $item->suggestion, $text ) );
+		} elseif ( '' !== (string) $item->quote ) {
+			$text = sprintf( 'About "%1$s": %2$s', $item->quote, $text );
+		}
+		return $text;
 	}
 
 	/**

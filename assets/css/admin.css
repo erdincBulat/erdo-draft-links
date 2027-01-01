@@ -647,3 +647,58 @@ a.erdo-dl-muted:focus {
 .erdo-dl-error {
 	color: #b32d2e;
 }
+
+/* Quotes, text suggestions, device details and team notes. */
+.erdo-dl-quote,
+.erdo-dl-suggest {
+	margin: 6px 0;
+	padding: 0 0 0 10px;
+	border-left: 3px solid #dcdcde;
+	color: #50575e;
+	overflow-wrap: anywhere;
+}
+
+.erdo-dl-suggest del,
+.erdo-dl-suggest ins {
+	display: block;
+	white-space: pre-line;
+}
+
+.erdo-dl-suggest ins {
+	margin-top: 4px;
+	color: #1e1e1e;
+	font-weight: 600;
+	text-decoration: none;
+}
+
+.erdo-dl-fb__device {
+	display: flex;
+	flex-wrap: wrap;
+	gap: 2px 8px;
+	margin: 4px 0 8px;
+	color: #757575;
+	font-size: 12px;
+}
+
+.erdo-dl-fb--internal {
+	padding-left: 10px;
+	border-left: 3px solid #dba617;
+}
+
+.erdo-dl-fb--suggestion .erdo-dl-fb__type,
+.erdo-dl-link__meta--pending {
+	color: #135e96;
+}
+
+.erdo-dl-fb--internal .erdo-dl-fb__type,
+.erdo-dl-type--internal {
+	color: #7a5200;
+}
+
+.erdo-dl-team-note.components-button {
+	margin: 0 0 12px -8px;
+}
+
+.erdo-dl-error {
+	color: #a00;
+}

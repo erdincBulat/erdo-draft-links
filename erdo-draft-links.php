@@ -3,7 +3,7 @@
  * Plugin Name:       Erdo Draft Links – Share Drafts for Client Review & Approval
  * Plugin URI:        https://wordpress.org/plugins/erdo-draft-links/
  * Description:       Share drafts with clients through secure, expiring links — no login needed. Collect comments, notes pinned to the page and approve/request-changes decisions.
- * Version:           2.0.1
+ * Version:           2.1.0
  * Requires at least: 6.6
  * Tested up to:      7.2
  * Requires PHP:      8.0
@@ -17,8 +17,8 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ERDO_DRAFT_LINKS_VERSION',     '2.0.1' );
-define( 'ERDO_DRAFT_LINKS_DB_VERSION',  '2.0.2' );
+define( 'ERDO_DRAFT_LINKS_VERSION',     '2.1.0' );
+define( 'ERDO_DRAFT_LINKS_DB_VERSION',  '2.1.0' );
 define( 'ERDO_DRAFT_LINKS_PLUGIN_FILE', __FILE__ );
 define( 'ERDO_DRAFT_LINKS_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
 
@@ -61,19 +61,23 @@ add_action( 'plugins_loaded', function (): void {
 	$token         = new Erdo_Draft_Links_Token();
 	$session       = new Erdo_Draft_Links_Session( $db, $token );
 	$notifications = new Erdo_Draft_Links_Notifications();
-	$review        = new Erdo_Draft_Links_Review( $db, $session, $notifications );
+	$digest        = new Erdo_Draft_Links_Digest( $db, $notifications );
+	$review        = new Erdo_Draft_Links_Review( $db, $session, $notifications, $digest );
 	$admin         = new Erdo_Draft_Links_Admin( $db, $token, $review );
 	$feedback_api  = new Erdo_Draft_Links_Feedback_Api( $db, $review );
-	$visitor_api   = new Erdo_Draft_Links_Visitor_Api( $db, $token, $session, $review, $notifications );
-	$frontend      = new Erdo_Draft_Links_Frontend( $db, $token, $session, new Erdo_Draft_Links_Status_Page(), $notifications );
-	$cron          = new Erdo_Draft_Links_Cron( $db, $notifications );
+	$visitor_api   = new Erdo_Draft_Links_Visitor_Api( $db, $token, $session, $review, $notifications, $digest );
+	$frontend      = new Erdo_Draft_Links_Frontend( $db, $token, $session, new Erdo_Draft_Links_Status_Page(), $notifications, $review, $digest );
+	$cron          = new Erdo_Draft_Links_Cron( $db, $notifications, $digest );
 	$privacy       = new Erdo_Draft_Links_Privacy( $db );
 	$abilities     = new Erdo_Draft_Links_Abilities();
 	$ai            = new Erdo_Draft_Links_AI( $db, $token );
 	$compat        = new Erdo_Draft_Links_Compat();
+	$invites       = new Erdo_Draft_Links_Invites( $db, $token, $notifications );
+	$admin_bar     = new Erdo_Draft_Links_Admin_Bar( $db );
 
 	( new Erdo_Draft_Links_Migrator( $db, $token ) )->maybe_upgrade();
 	$review->register( $loader );
+	$digest->register( $loader );
 	$admin->register( $loader );
 
 	// wp-admin screens: not even loaded for site visitors or REST requests.
@@ -93,6 +97,8 @@ add_action( 'plugins_loaded', function (): void {
 	$abilities->register( $loader );
 	$ai->register( $loader );
 	$compat->register( $loader );
+	$invites->register( $loader );
+	$admin_bar->register( $loader );
 	$loader->run();
 
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {

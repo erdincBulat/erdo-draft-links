@@ -23,7 +23,11 @@ class Erdo_Draft_Links_Settings {
 			'notify_extra'     => '',
 			// Settings saved before notify_known existed offered only these.
 			'notify_known'     => array( 'first_view', 'feedback', 'review', 'link_requested' ),
+			'notify_bundle'    => true,
+			'webhook_url'      => '',
 			'close_on_publish' => false,
+			'lock_approved'    => false,
+			'require_email'    => false,
 			'cleanup_days'     => 7,
 			'delete_data'      => true,
 			'ai_enabled'       => true,
@@ -83,6 +87,7 @@ class Erdo_Draft_Links_Settings {
 		);
 
 		add_settings_section( 'sharing', __( 'Sharing', 'erdo-draft-links' ), '__return_null', self::PAGE );
+		add_settings_section( 'reviewing', __( 'Reviewing', 'erdo-draft-links' ), '__return_null', self::PAGE );
 		add_settings_section( 'notifications', __( 'Email notifications', 'erdo-draft-links' ), array( $this, 'render_notifications_intro' ), self::PAGE );
 		add_settings_section( 'ai', __( 'AI helpers', 'erdo-draft-links' ), array( $this, 'render_ai_intro' ), self::PAGE );
 		add_settings_section( 'data', __( 'Data', 'erdo-draft-links' ), '__return_null', self::PAGE );
@@ -91,8 +96,12 @@ class Erdo_Draft_Links_Settings {
 			array( 'post_types', __( 'Where links can be shared', 'erdo-draft-links' ), 'sharing' ),
 			array( 'default_expiry', __( 'Links expire after', 'erdo-draft-links' ), 'sharing' ),
 			array( 'close_on_publish', __( 'When a post is published', 'erdo-draft-links' ), 'sharing' ),
+			array( 'require_email', __( 'Reviewer details', 'erdo-draft-links' ), 'reviewing' ),
+			array( 'lock_approved', __( 'After an approval', 'erdo-draft-links' ), 'reviewing' ),
 			array( 'notify_events', __( 'Email me when', 'erdo-draft-links' ), 'notifications' ),
 			array( 'notify_extra', __( 'Also notify', 'erdo-draft-links' ), 'notifications' ),
+			array( 'notify_bundle', __( 'Several comments in a row', 'erdo-draft-links' ), 'notifications' ),
+			array( 'webhook_url', __( 'Slack or webhook', 'erdo-draft-links' ), 'notifications' ),
 			array( 'ai_enabled', __( 'AI helpers', 'erdo-draft-links' ), 'ai' ),
 			array( 'cleanup_days', __( 'Expired links', 'erdo-draft-links' ), 'data' ),
 			array( 'delete_data', __( 'When the plugin is deleted', 'erdo-draft-links' ), 'data' ),
@@ -104,7 +113,7 @@ class Erdo_Draft_Links_Settings {
 				array( $this, 'render_' . $id ),
 				self::PAGE,
 				$section,
-				in_array( $id, array( 'default_expiry', 'notify_extra', 'cleanup_days' ), true ) ? array( 'label_for' => 'erdo-dl-' . $id ) : array()
+				in_array( $id, array( 'default_expiry', 'notify_extra', 'webhook_url', 'cleanup_days' ), true ) ? array( 'label_for' => 'erdo-dl-' . $id ) : array()
 			);
 		}
 	}
@@ -127,6 +136,17 @@ class Erdo_Draft_Links_Settings {
 		}
 		$out['notify_extra'] = implode( ', ', $valid );
 
+		$webhook = trim( (string) ( $input['webhook_url'] ?? '' ) );
+		$url     = esc_url_raw( $webhook, array( 'https' ) );
+		if ( '' !== $webhook && ( '' === $url || ! wp_http_validate_url( $url ) ) ) {
+			$url = '';
+			add_settings_error( self::OPTION, 'webhook_url', __( 'The webhook address must be a public https:// URL. It was not saved.', 'erdo-draft-links' ) );
+		}
+		$out['webhook_url'] = $url;
+
+		$out['notify_bundle']    = ! empty( $input['notify_bundle'] );
+		$out['lock_approved']    = ! empty( $input['lock_approved'] );
+		$out['require_email']    = ! empty( $input['require_email'] );
 		$out['close_on_publish'] = ! empty( $input['close_on_publish'] );
 		$out['cleanup_days']     = max( 1, min( 365, absint( $input['cleanup_days'] ?? 7 ) ) );
 		$out['delete_data']      = ! empty( $input['delete_data'] );
@@ -219,6 +239,37 @@ class Erdo_Draft_Links_Settings {
 			esc_html__( 'Turn off its share links automatically', 'erdo-draft-links' )
 		);
 		echo '<p class="description">' . esc_html__( 'Otherwise the editor offers to turn them off right after publishing.', 'erdo-draft-links' ) . '</p>';
+	}
+
+	private function checkbox( string $key, string $label, string $help ): void {
+		printf(
+			'<label><input type="checkbox" name="%1$s" value="1" %2$s /> %3$s</label><p class="description">%4$s</p>',
+			esc_attr( $this->name( $key ) ),
+			checked( (bool) self::get( $key ), true, false ),
+			esc_html( $label ),
+			esc_html( $help )
+		);
+	}
+
+	public function render_require_email(): void {
+		$this->checkbox( 'require_email', __( 'Ask reviewers for their email address', 'erdo-draft-links' ), __( 'Normally only a name is needed and the email is optional.', 'erdo-draft-links' ) );
+	}
+
+	public function render_lock_approved(): void {
+		$this->checkbox( 'lock_approved', __( 'Close the review', 'erdo-draft-links' ), __( 'The reviewer can still open the page but not comment or change the decision, until you edit the post or reopen the review.', 'erdo-draft-links' ) );
+	}
+
+	public function render_notify_bundle(): void {
+		$this->checkbox( 'notify_bundle', __( 'Combine them into one email', 'erdo-draft-links' ), __( 'The email goes out once the reviewer has been quiet for about five minutes. Approvals and change requests are always sent right away.', 'erdo-draft-links' ) );
+	}
+
+	public function render_webhook_url(): void {
+		printf(
+			'<input type="url" id="erdo-dl-webhook_url" class="regular-text code" name="%1$s" value="%2$s" placeholder="https://hooks.slack.com/services/…" />',
+			esc_attr( $this->name( 'webhook_url' ) ),
+			esc_attr( (string) self::get( 'webhook_url' ) )
+		);
+		echo '<p class="description">' . esc_html__( 'Posts the notifications ticked above to a Slack channel (incoming webhook) or any address that accepts JSON with a “text” field. Reviewer emails are not included.', 'erdo-draft-links' ) . '</p>';
 	}
 
 	public function render_notify_events(): void {

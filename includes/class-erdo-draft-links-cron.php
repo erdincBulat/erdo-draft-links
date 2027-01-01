@@ -8,10 +8,12 @@ class Erdo_Draft_Links_Cron {
 
 	private Erdo_Draft_Links_DB $db;
 	private Erdo_Draft_Links_Notifications $notifications;
+	private Erdo_Draft_Links_Digest $digest;
 
-	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Notifications $notifications ) {
+	public function __construct( Erdo_Draft_Links_DB $db, Erdo_Draft_Links_Notifications $notifications, Erdo_Draft_Links_Digest $digest ) {
 		$this->db            = $db;
 		$this->notifications = $notifications;
+		$this->digest        = $digest;
 	}
 
 	public function register( Erdo_Draft_Links_Loader $loader ): void {
@@ -34,6 +36,7 @@ class Erdo_Draft_Links_Cron {
 	public static function unschedule(): void {
 		wp_clear_scheduled_hook( self::HOOK );
 		wp_clear_scheduled_hook( self::EXPIRY_HOOK );
+		wp_unschedule_hook( Erdo_Draft_Links_Digest::HOOK );
 	}
 
 	public function run_cleanup(): void {
@@ -53,6 +56,8 @@ class Erdo_Draft_Links_Cron {
 	 * approved are skipped.
 	 */
 	public function run_expiry_check(): void {
+		$this->digest->flush_overdue();
+
 		if ( ! Erdo_Draft_Links_Settings::notify_enabled( 'expiring' ) ) {
 			return;
 		}
