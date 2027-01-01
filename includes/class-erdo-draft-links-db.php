@@ -445,6 +445,7 @@ class Erdo_Draft_Links_DB {
 		$placeholders = implode( ',', array_fill( 0, count( $post_ids ), '%d' ) );
 		$links        = esc_sql( $this->table );
 		$feedback     = esc_sql( $this->feedback_table );
+		$open_types   = self::OPEN_TYPES_SQL;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 		$rows = $wpdb->get_results(
@@ -455,7 +456,7 @@ class Erdo_Draft_Links_DB {
 		);
 		$counts = $wpdb->get_results(
 			$wpdb->prepare(
-				"SELECT post_id, COUNT(*) AS n FROM `{$feedback}` WHERE post_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( " . self::OPEN_TYPES_SQL . " ) AND status = %s GROUP BY post_id",
+				"SELECT post_id, COUNT(*) AS n FROM `{$feedback}` WHERE post_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( {$open_types} ) AND status = %s GROUP BY post_id",
 				array_merge( $post_ids, array( self::FEEDBACK_STATUS_OPEN ) )
 			)
 		);
@@ -949,12 +950,13 @@ class Erdo_Draft_Links_DB {
 
 		global $wpdb;
 
-		$table = esc_sql( $this->feedback_table );
+		$table      = esc_sql( $this->feedback_table );
+		$open_types = self::OPEN_TYPES_SQL;
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
 		$count = $wpdb->get_var(
 			$wpdb->prepare(
-				"SELECT COUNT(*) FROM `{$table}` WHERE post_id = %d AND parent_id = 0 AND type IN ( " . self::OPEN_TYPES_SQL . " ) AND status = %s",
+				"SELECT COUNT(*) FROM `{$table}` WHERE post_id = %d AND parent_id = 0 AND type IN ( {$open_types} ) AND status = %s",
 				$post_id,
 				self::FEEDBACK_STATUS_OPEN
 			)
@@ -1036,11 +1038,12 @@ class Erdo_Draft_Links_DB {
 		global $wpdb;
 
 		$table        = esc_sql( $this->feedback_table );
+		$open_types   = self::OPEN_TYPES_SQL;
 		$placeholders = implode( ',', array_fill( 0, count( $link_ids ), '%d' ) );
 		$args         = array_merge( $link_ids, array( self::FEEDBACK_STATUS_OPEN ) );
 
 		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
-		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT link_id, COUNT(*) AS n FROM `{$table}` WHERE link_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( " . self::OPEN_TYPES_SQL . " ) AND status = %s GROUP BY link_id", $args ) );
+		$rows = $wpdb->get_results( $wpdb->prepare( "SELECT link_id, COUNT(*) AS n FROM `{$table}` WHERE link_id IN ( {$placeholders} ) AND parent_id = 0 AND type IN ( {$open_types} ) AND status = %s GROUP BY link_id", $args ) );
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared, WordPress.DB.PreparedSQLPlaceholders.UnfinishedPrepare, WordPress.DB.PreparedSQLPlaceholders.ReplacementsWrongNumber
 
 		$counts = array();

@@ -34,11 +34,11 @@ Built for freelancers and agencies who share drafts with clients, and for teams 
 
 | Share for review panel | What your client sees |
 |---|---|
-| ![Share for review panel in the block editor](https://ps.w.org/erdo-draft-links/assets/screenshot-1.png?rev=2.1.0) | ![Review bar with comments and a note pinned to the page](https://ps.w.org/erdo-draft-links/assets/screenshot-2.png?rev=2.1.0) |
+| ![Share for review panel in the block editor](https://ps.w.org/erdo-draft-links/assets/screenshot-1.png?rev=2.1.0) | ![Suggesting new text right on the page](https://ps.w.org/erdo-draft-links/assets/screenshot-2.png?rev=2.1.0) |
 
-| Client feedback sidebar with AI to-do list | Feedback inbox |
+| Client feedback in the editor | Share unpublished changes |
 |---|---|
-| ![Client feedback sidebar in the editor](https://ps.w.org/erdo-draft-links/assets/screenshot-3.png?rev=2.1.0) | ![Feedback inbox under Draft Links](https://ps.w.org/erdo-draft-links/assets/screenshot-4.png?rev=2.1.0) |
+| ![Client feedback sidebar in the editor](https://ps.w.org/erdo-draft-links/assets/screenshot-3.png?rev=2.1.0) | ![Sharing the unpublished changes of a live page](https://ps.w.org/erdo-draft-links/assets/screenshot-6.png?rev=2.1.0) |
 
 ## How it works
 

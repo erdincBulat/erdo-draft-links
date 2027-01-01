@@ -5,7 +5,6 @@
  * Description:       Share drafts with clients through secure, expiring links — no login needed. Collect comments, notes pinned to the page and approve/request-changes decisions.
  * Version:           2.1.0
  * Requires at least: 6.6
- * Tested up to:      7.2
  * Requires PHP:      8.0
  * Author:            Erdinc Bulat
  * Author URI:        https://erdincbulat.com

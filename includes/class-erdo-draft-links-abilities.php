@@ -227,7 +227,7 @@ class Erdo_Draft_Links_Abilities {
 		}
 		// WordPress 7.2 checks these before our own callback and lets clients
 		// list only what the current user may run.
-		$extra = version_compare( wp_get_wp_version(), '7.2', '>=' ) ? array( 'required_capabilities' => array( 'edit_posts' ) ) : array();
+		$extra = version_compare( get_bloginfo( 'version' ), '7.2', '>=' ) ? array( 'required_capabilities' => array( 'edit_posts' ) ) : array();
 
 		wp_register_ability(
 			self::CATEGORY . '/' . $name,

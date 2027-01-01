@@ -40,8 +40,9 @@ function FeedbackItem( { postId, item, ai } ) {
 	};
 
 	// Decisions are records, not tasks — they don't get resolved.
-	const resolvable = 'approval' !== item.type;
 	const resolved = 'completed' === item.status;
+	// An open suggestion is accepted or declined instead.
+	const resolvable = 'approval' !== item.type && ( 'suggestion' !== item.type || resolved );
 
 	const sendReply = async () => {
 		if ( ! reply.trim() ) {

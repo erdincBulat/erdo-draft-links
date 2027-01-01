@@ -5,7 +5,7 @@
 		"author": "erdincbulat",
 		"description": "Try Erdo Draft Links instantly: share a draft with a client for comments and approval, no install required."
 	},
-	"landingPage": "/wp-admin/admin.php?page=erdo-draft-links",
+	"landingPage": "/wp-admin/edit.php?post_type=page",
 	"preferredVersions": {
 		"php": "8.3",
 		"wp": "latest"
@@ -21,6 +21,10 @@
 			"options": {
 				"activate": true
 			}
+		},
+		{
+			"step": "runPHP",
+			"code": "<?php\nrequire_once '/wordpress/wp-load.php';\nwp_set_current_user( 1 );\n$id = wp_insert_post( array(\n\t'post_type'    => 'page',\n\t'post_status'  => 'draft',\n\t'post_title'   => 'Summer Menu Launch',\n\t'post_author'  => 1,\n\t'post_content' => '<!-- wp:heading --><h2 class=\"wp-block-heading\">A lighter menu for warmer days</h2><!-- /wp:heading --><!-- wp:paragraph --><p>From June 1st our kitchen switches to the summer menu: twelve new plates built around local vegetables, grilled fish and fresh herbs from our own garden.</p><!-- /wp:paragraph --><!-- wp:paragraph --><p>Open the Share for review panel on the right, create a link and open it in a new tab to see what your client sees.</p><!-- /wp:paragraph --><!-- wp:buttons --><div class=\"wp-block-buttons\"><!-- wp:button --><div class=\"wp-block-button\"><a class=\"wp-block-button__link wp-element-button\">Book a table</a></div><!-- /wp:button --></div><!-- /wp:buttons -->',\n) );\n$request = new WP_REST_Request( 'POST', '/erdo-draft-links/v1/link/' . $id . '/generate' );\n$request->set_param( 'label', 'Anna (client)' );\nrest_do_request( $request );\nupdate_user_meta( 1, 'wp_persisted_preferences', array( 'core' => array( 'welcomeGuide' => false, 'openPanels' => array( 'post-status', 'erdo-draft-links/erdo-draft-links-share' ) ), 'core/edit-post' => array( 'welcomeGuide' => false ), '_modified' => gmdate( 'c' ) ) );\n"
 		}
 	]
 }

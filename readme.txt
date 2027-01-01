@@ -181,11 +181,12 @@ Links are tied to the secret keys in `wp-config.php`. If you change them, existi
 == Screenshots ==
 
 1. Share for review panel in the block editor: create, copy and manage links.
-2. The review bar your client sees, with comments and notes pinned to the page.
-3. Client feedback sidebar in the editor, with the AI to-do list.
+2. What your client sees: comment, pin notes or suggest new text right on the page.
+3. Client feedback sidebar in the editor: use a suggested text with one click, answer, or leave a team note.
 4. The Feedback inbox under Draft Links.
 5. The Links table under Draft Links.
-6. The page a reviewer sees when a link has expired.
+6. Share the unpublished changes of a live page before you save them.
+7. The page a reviewer sees when a link has expired.
 
 == Changelog ==
 
