@@ -11,6 +11,10 @@ class Erdo_Draft_Links_Admin_Pages {
 	const FEEDBACK_SLUG = 'erdo-draft-links-feedback';
 	const LEGACY_SLUG   = 'erdo-draft-links-manager';
 
+	const RATING_META  = 'erdo_draft_links_rating_answered';
+	const RATING_AFTER = 3;
+	const RATING_URL   = 'https://wordpress.org/support/plugin/erdo-draft-links/reviews/#new-post';
+
 	private Erdo_Draft_Links_DB $db;
 	private Erdo_Draft_Links_Token $token;
 	private Erdo_Draft_Links_Review $review;
@@ -30,6 +34,7 @@ class Erdo_Draft_Links_Admin_Pages {
 		$loader->add_action( 'admin_menu', $this, 'register_menu' );
 		$loader->add_action( 'admin_page_access_denied', $this, 'redirect_legacy_page' );
 		$loader->add_action( 'admin_init', $this, 'handle_actions' );
+		$loader->add_action( 'admin_post_erdo_draft_links_rating', $this, 'handle_rating_choice' );
 		$loader->add_action( 'admin_enqueue_scripts', $this, 'enqueue_assets' );
 		$loader->add_filter( 'set-screen-option', $this, 'save_screen_option', 10, 3 );
 		$loader->add_filter( 'plugin_action_links_' . plugin_basename( ERDO_DRAFT_LINKS_PLUGIN_FILE ), $this, 'plugin_action_links' );
@@ -152,6 +157,9 @@ class Erdo_Draft_Links_Admin_Pages {
 		}
 		wp_enqueue_style( 'erdo-draft-links-admin', plugins_url( 'assets/css/admin.css', ERDO_DRAFT_LINKS_PLUGIN_FILE ), array(), ERDO_DRAFT_LINKS_VERSION );
 		wp_enqueue_script( 'erdo-draft-links-admin-list', plugins_url( 'assets/js/admin-list.js', ERDO_DRAFT_LINKS_PLUGIN_FILE ), array( 'wp-a11y' ), ERDO_DRAFT_LINKS_VERSION, true );
+		if ( str_ends_with( $hook, Erdo_Draft_Links_Settings::PAGE ) ) {
+			wp_enqueue_script( 'erdo-draft-links-settings', plugins_url( 'assets/js/settings.js', ERDO_DRAFT_LINKS_PLUGIN_FILE ), array( 'wp-api-fetch' ), ERDO_DRAFT_LINKS_VERSION, true );
+		}
 	}
 
 	// -------------------------------------------------------------------------
@@ -431,6 +439,7 @@ class Erdo_Draft_Links_Admin_Pages {
 				?>
 			</form>
 			<?php $this->render_cleanup_note(); ?>
+			<?php $this->render_rating_line(); ?>
 		</div>
 		<?php
 	}
@@ -495,6 +504,56 @@ class Erdo_Draft_Links_Admin_Pages {
 		if ( isset( $messages[ $message ] ) ) {
 			printf( '<div class="notice notice-success is-dismissible"><p>%s</p></div>', esc_html( $messages[ $message ] ) );
 		}
+	}
+
+	/**
+	 * One quiet line at the bottom of our own Links screen, only for people
+	 * whose clients already approved something, until they answer it once.
+	 * Never an admin notice and never on any other screen.
+	 */
+	private function render_rating_line(): void {
+		if ( ! current_user_can( 'publish_posts' ) || get_user_meta( get_current_user_id(), self::RATING_META, true ) ) {
+			return;
+		}
+		$approvals = $this->db->get_feedback_count(
+			array(
+				'status'    => 'approvals',
+				'author_id' => $this->scope_author_id(),
+			)
+		);
+		if ( $approvals < self::RATING_AFTER ) {
+			return;
+		}
+		$url = static fn( string $choice ): string => wp_nonce_url( admin_url( 'admin-post.php?action=erdo_draft_links_rating&choice=' . $choice ), 'erdo_draft_links_rating' );
+		printf(
+			'<p class="description erdo-dl-rating">%1$s <a href="%2$s">%3$s</a> · <a href="%4$s">%5$s</a></p>',
+			esc_html(
+				sprintf(
+					/* translators: %s: number of approvals */
+					_n( 'Draft Links has collected %s approval for you. How is it working out?', 'Draft Links has collected %s approvals for you. How is it working out?', $approvals, 'erdo-draft-links' ),
+					number_format_i18n( $approvals )
+				)
+			),
+			esc_url( $url( 'review' ) ),
+			esc_html__( 'Write a review', 'erdo-draft-links' ),
+			esc_url( $url( 'hide' ) ),
+			esc_html__( 'Don’t ask again', 'erdo-draft-links' )
+		);
+	}
+
+	public function handle_rating_choice(): void {
+		check_admin_referer( 'erdo_draft_links_rating' );
+		if ( ! current_user_can( 'edit_posts' ) ) {
+			wp_die( esc_html__( 'You do not have permission to perform this action.', 'erdo-draft-links' ), '', array( 'response' => 403 ) );
+		}
+		update_user_meta( get_current_user_id(), self::RATING_META, 1 );
+
+		if ( isset( $_GET['choice'] ) && 'review' === $_GET['choice'] ) {
+			wp_redirect( self::RATING_URL ); // phpcs:ignore WordPress.Security.SafeRedirect.wp_redirect_wp_redirect -- fixed wordpress.org address.
+			exit;
+		}
+		wp_safe_redirect( self::url( 'links' ) );
+		exit;
 	}
 
 	private function render_cleanup_note(): void {

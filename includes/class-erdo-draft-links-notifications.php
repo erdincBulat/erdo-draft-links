@@ -195,7 +195,7 @@ class Erdo_Draft_Links_Notifications {
 			$body .= "\n\n" . sprintf( __( 'See the conversation: %s', 'erdo-draft-links' ), $url );
 		}
 
-		wp_mail(
+		$this->mail_reviewer(
 			$email,
 			/* translators: %s: post title */
 			sprintf( __( 'New reply about "%s"', 'erdo-draft-links' ), $post_title ),
@@ -218,7 +218,7 @@ class Erdo_Draft_Links_Notifications {
 			$this->review_help( $link ),
 		);
 
-		return wp_mail(
+		return $this->mail_reviewer(
 			$email,
 			/* translators: %s: post title */
 			sprintf( __( 'Please review: %s', 'erdo-draft-links' ), $post_title ),
@@ -229,7 +229,7 @@ class Erdo_Draft_Links_Notifications {
 
 	public function remind_reviewer( object $link, string $url ): void {
 		$post_title = $this->title( (int) $link->post_id );
-		wp_mail(
+		$this->mail_reviewer(
 			(string) $link->invited_email,
 			/* translators: %s: post title */
 			sprintf( __( 'Reminder: please review %s', 'erdo-draft-links' ), $post_title ),
@@ -244,6 +244,130 @@ class Erdo_Draft_Links_Notifications {
 				)
 			)
 		);
+	}
+
+	/**
+	 * Reviewers don't know what "WordPress" is, so unless the site or an SMTP
+	 * plugin already sets a sender name, they see the site's name.
+	 *
+	 * @param string[] $headers
+	 */
+	private function mail_reviewer( string $to, string $subject, string $body, array $headers = array() ): bool {
+		$from_name = static function ( $name ) {
+			$site = trim( wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ) );
+			return 'WordPress' === $name && '' !== $site ? $site : $name;
+		};
+		// Early, so anything else that sets the name has the last word.
+		add_filter( 'wp_mail_from_name', $from_name, 1 );
+		$sent = wp_mail( $to, $subject, $body, $headers );
+		remove_filter( 'wp_mail_from_name', $from_name, 1 );
+		return $sent;
+	}
+
+	/**
+	 * The weekly summary for one person.
+	 *
+	 * @param array{feedback: array<int, int>, waiting: object[], approved: object[]} $parts
+	 */
+	public function summary( string $email, array $parts ): void {
+		$sections = array();
+
+		if ( $parts['feedback'] ) {
+			$lines = array();
+			foreach ( array_slice( $parts['feedback'], 0, Erdo_Draft_Links_Summary::LIMIT, true ) as $post_id => $total ) {
+				/* translators: 1: post title, 2: number of comments */
+				$lines[] = '- ' . sprintf( _n( '%1$s: %2$d open comment', '%1$s: %2$d open comments', $total, 'erdo-draft-links' ), $this->title( $post_id ), $total )
+					. "\n  " . Erdo_Draft_Links_Admin_Pages::url( 'feedback', array( 'post_id' => $post_id ) );
+			}
+			$sections[] = $this->section( __( 'Waiting for you', 'erdo-draft-links' ), $lines, count( $parts['feedback'] ) );
+		}
+
+		if ( $parts['waiting'] ) {
+			$lines = array();
+			foreach ( array_slice( $parts['waiting'], 0, Erdo_Draft_Links_Summary::LIMIT ) as $link ) {
+				$lines[] = '- ' . $this->title( (int) $link->post_id ) . ' (' . $this->label( $link ) . '): ' . (
+					$link->last_viewed_at
+						/* translators: %s: time, e.g. "3 days" */
+						? sprintf( __( 'last opened %s ago', 'erdo-draft-links' ), human_time_diff( (int) strtotime( $link->last_viewed_at . ' UTC' ) ) )
+						: __( 'not opened yet', 'erdo-draft-links' )
+				);
+			}
+			$sections[] = $this->section( __( 'Waiting for the reviewer', 'erdo-draft-links' ), $lines, count( $parts['waiting'] ) );
+		}
+
+		if ( $parts['approved'] ) {
+			$lines = array();
+			foreach ( array_slice( $parts['approved'], 0, Erdo_Draft_Links_Summary::LIMIT ) as $link ) {
+				/* translators: 1: post title, 2: reviewer name */
+				$lines[] = '- ' . sprintf( __( '%1$s, by %2$s', 'erdo-draft-links' ), $this->title( (int) $link->post_id ), $link->reviewer_name );
+			}
+			$sections[] = $this->section( __( 'Approved in the last 7 days', 'erdo-draft-links' ), $lines, count( $parts['approved'] ) );
+		}
+
+		/* translators: %s: URL of the links screen */
+		$sections[] = sprintf( __( 'All links: %s', 'erdo-draft-links' ), Erdo_Draft_Links_Admin_Pages::url( 'links' ) )
+			. "\n" . __( 'You get this on Mondays when something is open. An administrator can switch it off under Draft Links → Settings.', 'erdo-draft-links' );
+
+		wp_mail(
+			$email,
+			/* translators: %s: site name */
+			sprintf( __( 'Your draft reviews this week: %s', 'erdo-draft-links' ), wp_specialchars_decode( (string) get_option( 'blogname' ), ENT_QUOTES ) ),
+			implode( "\n\n", $sections )
+		);
+	}
+
+	/**
+	 * @param string[] $lines Already limited to what fits in an email.
+	 */
+	private function section( string $heading, array $lines, int $total ): string {
+		$more = $total - count( $lines );
+		if ( $more > 0 ) {
+			/* translators: %d: number of posts not listed */
+			$lines[] = '- ' . sprintf( _n( 'and %d more', 'and %d more', $more, 'erdo-draft-links' ), $more );
+		}
+		return $heading . "\n" . implode( "\n", $lines );
+	}
+
+	/**
+	 * @return true|WP_Error
+	 */
+	public function test_email( string $email ) {
+		$error   = null;
+		$capture = static function ( $failure ) use ( &$error ): void {
+			$error = $failure;
+		};
+		add_action( 'wp_mail_failed', $capture );
+		$sent = wp_mail(
+			$email,
+			__( 'Draft Links test email', 'erdo-draft-links' ),
+			__( 'It works: your site can send Draft Links notifications to this address.', 'erdo-draft-links' )
+		);
+		remove_action( 'wp_mail_failed', $capture );
+
+		if ( $sent ) {
+			return true;
+		}
+		return is_wp_error( $error ) ? $error : new WP_Error( 'erdo_mail_failed', __( 'unknown error', 'erdo-draft-links' ) );
+	}
+
+	/**
+	 * @return int|WP_Error HTTP status code.
+	 */
+	public function test_webhook( string $url ) {
+		$response = wp_safe_remote_post(
+			$url,
+			array(
+				'timeout' => 10,
+				'headers' => array( 'Content-Type' => 'application/json; charset=utf-8' ),
+				'body'    => wp_json_encode(
+					array(
+						'text'  => __( 'It works: Draft Links notifications will show up here.', 'erdo-draft-links' ),
+						'event' => 'test',
+					)
+				),
+			)
+		);
+		return is_wp_error( $response ) ? $response : (int) wp_remote_retrieve_response_code( $response );
 	}
 
 	private function review_help( object $link ): string {

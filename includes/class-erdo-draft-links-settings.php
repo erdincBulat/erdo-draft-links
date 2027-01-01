@@ -25,6 +25,7 @@ class Erdo_Draft_Links_Settings {
 			'notify_known'     => array( 'first_view', 'feedback', 'review', 'link_requested' ),
 			'notify_bundle'    => true,
 			'webhook_url'      => '',
+			'weekly_summary'   => false,
 			'close_on_publish' => false,
 			'lock_approved'    => false,
 			'require_email'    => false,
@@ -101,6 +102,7 @@ class Erdo_Draft_Links_Settings {
 			array( 'notify_events', __( 'Email me when', 'erdo-draft-links' ), 'notifications' ),
 			array( 'notify_extra', __( 'Also notify', 'erdo-draft-links' ), 'notifications' ),
 			array( 'notify_bundle', __( 'Several comments in a row', 'erdo-draft-links' ), 'notifications' ),
+			array( 'weekly_summary', __( 'Weekly summary', 'erdo-draft-links' ), 'notifications' ),
 			array( 'webhook_url', __( 'Slack or webhook', 'erdo-draft-links' ), 'notifications' ),
 			array( 'ai_enabled', __( 'AI helpers', 'erdo-draft-links' ), 'ai' ),
 			array( 'cleanup_days', __( 'Expired links', 'erdo-draft-links' ), 'data' ),
@@ -116,6 +118,14 @@ class Erdo_Draft_Links_Settings {
 				in_array( $id, array( 'default_expiry', 'notify_extra', 'webhook_url', 'cleanup_days' ), true ) ? array( 'label_for' => 'erdo-dl-' . $id ) : array()
 			);
 		}
+	}
+
+	/**
+	 * @return string The address, or '' if it isn't a public https:// URL.
+	 */
+	public static function valid_webhook( string $url ): string {
+		$url = esc_url_raw( trim( $url ), array( 'https' ) );
+		return '' !== $url && wp_http_validate_url( $url ) ? $url : '';
 	}
 
 	public function sanitize( $input ): array {
@@ -137,13 +147,13 @@ class Erdo_Draft_Links_Settings {
 		$out['notify_extra'] = implode( ', ', $valid );
 
 		$webhook = trim( (string) ( $input['webhook_url'] ?? '' ) );
-		$url     = esc_url_raw( $webhook, array( 'https' ) );
-		if ( '' !== $webhook && ( '' === $url || ! wp_http_validate_url( $url ) ) ) {
-			$url = '';
+		$url     = self::valid_webhook( $webhook );
+		if ( '' !== $webhook && '' === $url ) {
 			add_settings_error( self::OPTION, 'webhook_url', __( 'The webhook address must be a public https:// URL. It was not saved.', 'erdo-draft-links' ) );
 		}
 		$out['webhook_url'] = $url;
 
+		$out['weekly_summary']   = ! empty( $input['weekly_summary'] );
 		$out['notify_bundle']    = ! empty( $input['notify_bundle'] );
 		$out['lock_approved']    = ! empty( $input['lock_approved'] );
 		$out['require_email']    = ! empty( $input['require_email'] );
@@ -263,6 +273,23 @@ class Erdo_Draft_Links_Settings {
 		$this->checkbox( 'notify_bundle', __( 'Combine them into one email', 'erdo-draft-links' ), __( 'The email goes out once the reviewer has been quiet for about five minutes. Approvals and change requests are always sent right away.', 'erdo-draft-links' ) );
 	}
 
+	public function render_weekly_summary(): void {
+		$this->checkbox( 'weekly_summary', __( 'Send a summary on Monday mornings', 'erdo-draft-links' ), __( 'What is waiting for you, what is waiting for your reviewers and what was approved. Each person only gets their own links and posts, and no email when there is nothing to report. Addresses under “Also notify” get everything.', 'erdo-draft-links' ) );
+	}
+
+	/**
+	 * Works through the REST API (assets/js/settings.js): a form can't be
+	 * nested in the settings form, and nothing has to be saved first.
+	 */
+	private function test_button( string $channel, string $label ): void {
+		printf(
+			'<p class="erdo-dl-test hide-if-no-js"><button type="button" class="button" data-channel="%1$s" data-failed="%2$s">%3$s</button> <span class="erdo-dl-test__result" role="status"></span></p>',
+			esc_attr( $channel ),
+			esc_attr__( 'The test could not be sent. Reload the page and try again.', 'erdo-draft-links' ),
+			esc_html( $label )
+		);
+	}
+
 	public function render_webhook_url(): void {
 		printf(
 			'<input type="url" id="erdo-dl-webhook_url" class="regular-text code" name="%1$s" value="%2$s" placeholder="https://hooks.slack.com/services/…" />',
@@ -270,6 +297,7 @@ class Erdo_Draft_Links_Settings {
 			esc_attr( (string) self::get( 'webhook_url' ) )
 		);
 		echo '<p class="description">' . esc_html__( 'Posts the notifications ticked above to a Slack channel (incoming webhook) or any address that accepts JSON with a “text” field. Reviewer emails are not included.', 'erdo-draft-links' ) . '</p>';
+		$this->test_button( 'webhook', __( 'Send a test message', 'erdo-draft-links' ) );
 	}
 
 	public function render_notify_events(): void {
@@ -292,6 +320,7 @@ class Erdo_Draft_Links_Settings {
 		}
 		echo '</fieldset>';
 		echo '<p class="description">' . esc_html__( 'Reviewers who leave their email are always told when someone replies to them.', 'erdo-draft-links' ) . '</p>';
+		$this->test_button( 'email', __( 'Send me a test email', 'erdo-draft-links' ) );
 	}
 
 	public function render_notify_extra(): void {

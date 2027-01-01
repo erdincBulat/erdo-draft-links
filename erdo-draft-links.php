@@ -3,7 +3,7 @@
  * Plugin Name:       Erdo Draft Links – Share Drafts for Client Review & Approval
  * Plugin URI:        https://wordpress.org/plugins/erdo-draft-links/
  * Description:       Share drafts with clients through secure, expiring links — no login needed. Collect comments, notes pinned to the page and approve/request-changes decisions.
- * Version:           2.1.0
+ * Version:           2.2.0
  * Requires at least: 6.6
  * Requires PHP:      8.0
  * Author:            Erdinc Bulat
@@ -16,7 +16,7 @@
 
 defined( 'ABSPATH' ) || exit;
 
-define( 'ERDO_DRAFT_LINKS_VERSION',     '2.1.0' );
+define( 'ERDO_DRAFT_LINKS_VERSION',     '2.2.0' );
 define( 'ERDO_DRAFT_LINKS_DB_VERSION',  '2.1.0' );
 define( 'ERDO_DRAFT_LINKS_PLUGIN_FILE', __FILE__ );
 define( 'ERDO_DRAFT_LINKS_PLUGIN_DIR',  plugin_dir_path( __FILE__ ) );
@@ -34,10 +34,12 @@ spl_autoload_register( function ( string $class ): void {
 
 // Bundled translations (languages/) as a fallback: WordPress loads
 // translate.wordpress.org language packs on its own, but only looks inside
-// the plugin folder when told to. A language pack, if present, still wins.
+// the plugin folder when told to. A language pack, if present, comes first
+// and the bundled files fill in what it is missing.
 if ( isset( $GLOBALS['wp_textdomain_registry'] ) && method_exists( $GLOBALS['wp_textdomain_registry'], 'set_custom_path' ) ) {
 	$GLOBALS['wp_textdomain_registry']->set_custom_path( 'erdo-draft-links', ERDO_DRAFT_LINKS_PLUGIN_DIR . 'languages' );
 }
+Erdo_Draft_Links_Translations::register();
 
 register_activation_hook( __FILE__, static function (): void {
 	Erdo_Draft_Links_DB::activate();
@@ -73,6 +75,8 @@ add_action( 'plugins_loaded', function (): void {
 	$compat        = new Erdo_Draft_Links_Compat();
 	$invites       = new Erdo_Draft_Links_Invites( $db, $token, $notifications );
 	$admin_bar     = new Erdo_Draft_Links_Admin_Bar( $db );
+	$summary       = new Erdo_Draft_Links_Summary( $db, $notifications );
+	$test_message  = new Erdo_Draft_Links_Test_Message( $notifications );
 	$site_editor   = new Erdo_Draft_Links_Site_Editor( $review );
 
 	( new Erdo_Draft_Links_Migrator( $db, $token ) )->maybe_upgrade();
@@ -100,6 +104,8 @@ add_action( 'plugins_loaded', function (): void {
 	$invites->register( $loader );
 	$admin_bar->register( $loader );
 	$site_editor->register( $loader );
+	$summary->register( $loader );
+	$test_message->register( $loader );
 	$loader->run();
 
 	if ( defined( 'WP_CLI' ) && WP_CLI ) {

@@ -7,6 +7,7 @@ import { __, _n, sprintf } from '@wordpress/i18n';
 import { store } from '../store';
 import { usePostContext, copyText, relative, errorMessage, commentIcon, useAiStatus, aiRequest, sparkIcon } from '../utils';
 import { applySuggestion } from '../suggestions';
+import { findBlock, goToBlock, supportsNotes, addBlockNote } from '../block-notes';
 import ReviewBadge from './ReviewBadge';
 
 const SIDEBAR = 'erdo-draft-links-feedback';
@@ -30,6 +31,8 @@ function FeedbackItem( { postId, item, ai } ) {
 	const [ busy, setBusy ] = useState( false );
 	const [ aiBusy, setAiBusy ] = useState( '' );
 	const [ translation, setTranslation ] = useState( '' );
+	const [ noted, setNoted ] = useState( false );
+	const hasNotes = useSelect( supportsNotes, [] );
 
 	const runAi = ( helper, onText ) => {
 		setAiBusy( helper );
@@ -87,6 +90,37 @@ function FeedbackItem( { postId, item, ai } ) {
 			.finally( () => setBusy( false ) );
 	};
 
+	// The block this is about, or a hint when the text isn't in the editor.
+	const locateBlock = () => {
+		const clientId = findBlock( item.quote );
+		if ( ! clientId ) {
+			createWarningNotice( __( 'Could not tell which block this is about. Use “Show on page” instead.', 'erdo-draft-links' ), { type: 'snackbar' } );
+		}
+		return clientId;
+	};
+
+	const showBlock = () => {
+		const clientId = locateBlock();
+		if ( clientId ) {
+			goToBlock( clientId );
+		}
+	};
+
+	const addNote = () => {
+		const clientId = locateBlock();
+		if ( ! clientId ) {
+			return;
+		}
+		setBusy( true );
+		addBlockNote( clientId, item )
+			.then( () => {
+				setNoted( true );
+				createSuccessNotice( __( 'Added to the block’s notes. Save the post to keep it there.', 'erdo-draft-links' ), { type: 'snackbar' } );
+			} )
+			.catch( ( err ) => createErrorNotice( errorMessage( err, __( 'Could not add the note.', 'erdo-draft-links' ) ), { type: 'snackbar' } ) )
+			.finally( () => setBusy( false ) );
+	};
+
 	const toggleResolved = () => {
 		if ( item.outcome ) {
 			saveOutcome( '' );
@@ -117,13 +151,23 @@ function FeedbackItem( { postId, item, ai } ) {
 				item.quote && <blockquote className="erdo-dl-quote">{ item.quote }</blockquote>
 			) }
 			{ item.message && <p className="erdo-dl-fb__message">{ item.message }</p> }
-			{ ( item.client_info || ( link && item.selector ) ) && (
+			{ ( item.client_info || ( link && item.selector ) || ( item.quote && ! resolved ) ) && (
 				<p className="erdo-dl-fb__device">
 					{ [ item.client_info, item.viewport.replace( 'x', ' × ' ) ].filter( Boolean ).join( ' · ' ) }
 					{ link && item.selector && link.url && (
 						<a href={ `${ link.url }#erdo-note-${ item.id }` } target="_blank" rel="noreferrer">
 							{ __( 'Show on page', 'erdo-draft-links' ) }
 						</a>
+					) }
+					{ item.quote && ! resolved && (
+						<Button variant="link" onClick={ showBlock }>
+							{ __( 'Go to block', 'erdo-draft-links' ) }
+						</Button>
+					) }
+					{ item.quote && ! resolved && hasNotes && ! noted && (
+						<Button variant="link" onClick={ addNote } disabled={ busy }>
+							{ __( 'Add to block notes', 'erdo-draft-links' ) }
+						</Button>
 					) }
 				</p>
 			) }

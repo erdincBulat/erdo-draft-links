@@ -978,7 +978,7 @@ class Erdo_Draft_Links_DB {
 
 	/**
 	 * $query keys (all optional): post_id, link_id, author_id (see links),
-	 * status 'open' | 'resolved' | 'decisions' | 'all'.
+	 * status 'open' | 'resolved' | 'decisions' | 'approvals' | 'all'.
 	 */
 	public function get_feedback_paginated( int $page, int $per_page, array $query = array() ): array {
 		global $wpdb;
@@ -1083,6 +1083,10 @@ class Erdo_Draft_Links_DB {
 				$where[] = 'status = %s AND type <> %s';
 				array_push( $args, self::FEEDBACK_STATUS_DONE, self::FEEDBACK_TYPE_APPROVAL );
 				break;
+			case 'approvals':
+				$where[] = 'type = %s';
+				$args[]  = self::FEEDBACK_TYPE_APPROVAL;
+				break;
 			case 'decisions':
 				$where[] = 'type IN ( %s, %s )';
 				array_push( $args, self::FEEDBACK_TYPE_APPROVAL, self::FEEDBACK_TYPE_CHANGES );
@@ -1167,6 +1171,67 @@ class Erdo_Draft_Links_DB {
 				gmdate( 'Y-m-d H:i:s', $now ),
 				gmdate( 'Y-m-d H:i:s', $now + DAY_IN_SECONDS ),
 				gmdate( 'Y-m-d H:i:s', $now - 3 * DAY_IN_SECONDS )
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Open feedback per post and link, for the weekly summary.
+	 *
+	 * @return object[] Rows with post_id, link_id and total.
+	 */
+	public function get_open_feedback_groups(): array {
+		global $wpdb;
+
+		$table      = esc_sql( $this->feedback_table );
+		$open_types = self::OPEN_TYPES_SQL;
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT post_id, link_id, COUNT(*) AS total FROM `{$table}` WHERE parent_id = 0 AND type IN ( {$open_types} ) AND status = %s GROUP BY post_id, link_id ORDER BY MAX( id ) DESC LIMIT 1000",
+				self::FEEDBACK_STATUS_OPEN
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * Links that still open and have no decision yet, oldest first.
+	 *
+	 * @return object[]
+	 */
+	public function get_links_awaiting_review(): array {
+		global $wpdb;
+
+		$table = esc_sql( $this->table );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table}` WHERE is_active = 1 AND review_status = %s AND ( expires_at IS NULL OR expires_at > %s ) ORDER BY id ASC LIMIT 1000",
+				self::REVIEW_PENDING,
+				gmdate( 'Y-m-d H:i:s' )
+			)
+		);
+		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+	}
+
+	/**
+	 * @return object[]
+	 */
+	public function get_links_approved_since( int $since ): array {
+		global $wpdb;
+
+		$table = esc_sql( $this->table );
+
+		// phpcs:disable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared
+		return (array) $wpdb->get_results(
+			$wpdb->prepare(
+				"SELECT * FROM `{$table}` WHERE review_status = %s AND reviewed_at >= %s ORDER BY reviewed_at DESC LIMIT 1000",
+				self::REVIEW_APPROVED,
+				gmdate( 'Y-m-d H:i:s', $since )
 			)
 		);
 		// phpcs:enable WordPress.DB.DirectDatabaseQuery.DirectQuery, WordPress.DB.DirectDatabaseQuery.NoCaching, WordPress.DB.PreparedSQL.InterpolatedNotPrepared

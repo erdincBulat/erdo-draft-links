@@ -6,7 +6,7 @@ msgstr ""
 "Language-Team: Turkish\n"
 "Last-Translator: \n"
 "MIME-Version: 1.0\n"
-"PO-Revision-Date: 2027-01-01T09:42:45+00:00\n"
+"PO-Revision-Date: 2027-01-01T14:46:14+00:00\n"
 "POT-Creation-Date: 2025-01-01 00:00:00+00:00\n"
 "Plural-Forms: nplurals=2; plural=(n > 1);\n"
 "Project-Id-Version: Ghost Link 1.0.0\n"
@@ -30,12 +30,12 @@ msgid "Share drafts with clients through secure, expiring links — no login nee
 msgstr "Taslakları müşterilerinizle güvenli, süreli linklerle paylaşın — giriş gerekmez. Yorumları, sayfaya iğnelenen notları ve onay/değişiklik isteği kararlarını toplayın."
 
 #. Author of the plugin
-#: erdo-draft-links.php:19
+#: erdo-draft-links.php:17
 msgid "Erdinc Bulat"
 msgstr "Erdinc Bulat"
 
 #. Author URI of the plugin
-#: erdo-draft-links.php:21
+#: erdo-draft-links.php:19
 msgid "https://erdincbulat.com"
 msgstr "https://erdincbulat.com"
 
@@ -161,18 +161,18 @@ msgid "Copy this link:"
 msgstr "Bu bağlantıyı kopyalayın:"
 
 #: includes/class-erdo-draft-links-admin-list.php:46
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-feedback-list.php:55
 msgid "Post"
 msgstr "Yazı"
 
 #: includes/class-erdo-draft-links-admin-list.php:47
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 msgid "Link"
 msgstr "Bağlantı"
 
 #: includes/class-erdo-draft-links-admin-list.php:48
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-feedback-list.php:56
 msgid "Status"
 msgstr "Durum"
@@ -182,7 +182,7 @@ msgid "Opened"
 msgstr "Açılma"
 
 #: includes/class-erdo-draft-links-admin-list.php:50
-#: includes/class-erdo-draft-links-frontend.php:602
+#: includes/class-erdo-draft-links-frontend.php:612
 #: includes/class-erdo-draft-links-post-list.php:63
 #: includes/class-erdo-draft-links-post-list.php:68
 msgid "Review"
@@ -248,7 +248,7 @@ msgstr "(Yazı #%d — silindi)"
 #: includes/class-erdo-draft-links-dashboard.php:59
 #: includes/class-erdo-draft-links-feedback-list.php:139
 #: includes/class-erdo-draft-links-feedback-list.php:287
-#: includes/class-erdo-draft-links-notifications.php:350
+#: includes/class-erdo-draft-links-notifications.php:474
 msgid "(no title)"
 msgstr "(başlık yok)"
 
@@ -263,7 +263,7 @@ msgid "Copy link"
 msgstr "Linki kopyala"
 
 #: includes/class-erdo-draft-links-admin-list.php:158
-#: includes/class-erdo-draft-links-db.php:974
+#: includes/class-erdo-draft-links-db.php:976
 #: includes/class-erdo-draft-links-feedback-list.php:107
 #: includes/class-erdo-draft-links-feedback-list.php:314
 msgid "Open"
@@ -293,13 +293,13 @@ msgstr "Bu link silinsin mi? Geri bildirimleri yazıda kalır."
 #: includes/class-erdo-draft-links-admin.php:409
 #: includes/class-erdo-draft-links-admin.php:560
 #: includes/class-erdo-draft-links-feedback-list.php:142
-#: includes/class-erdo-draft-links-notifications.php:354
+#: includes/class-erdo-draft-links-notifications.php:478
 #: assets/js/build/sidebar.js:6
 msgid "Untitled link"
 msgstr "Adsız bağlantı"
 
 #: includes/class-erdo-draft-links-admin-list.php:189
-#: includes/class-erdo-draft-links-frontend.php:593
+#: includes/class-erdo-draft-links-frontend.php:603
 msgid "Unpublished changes"
 msgstr "Yayınlanmamış değişiklikler"
 
@@ -362,15 +362,15 @@ msgstr "Son: %s önce"
 
 #: includes/class-erdo-draft-links-admin-list.php:271
 #: includes/class-erdo-draft-links-post-list.php:87
-#: includes/class-erdo-draft-links-site-editor.php:70
+#: includes/class-erdo-draft-links-site-editor.php:73
 msgid "Approved, then edited"
 msgstr "Onaylandı, sonra düzenlendi"
 
 #: includes/class-erdo-draft-links-admin-list.php:272
 #: includes/class-erdo-draft-links-feedback-list.php:176
-#: includes/class-erdo-draft-links-frontend.php:626
+#: includes/class-erdo-draft-links-frontend.php:636
 #: includes/class-erdo-draft-links-post-list.php:88
-#: includes/class-erdo-draft-links-site-editor.php:70
+#: includes/class-erdo-draft-links-site-editor.php:73
 #: assets/js/build/sidebar.js:14
 msgid "Approved"
 msgstr "Onaylandı"
@@ -378,7 +378,7 @@ msgstr "Onaylandı"
 #: includes/class-erdo-draft-links-admin-list.php:275
 #: includes/class-erdo-draft-links-feedback-list.php:177
 #: includes/class-erdo-draft-links-post-list.php:90
-#: includes/class-erdo-draft-links-site-editor.php:72
+#: includes/class-erdo-draft-links-site-editor.php:75
 #: assets/js/build/sidebar.js:14
 msgid "Changes requested"
 msgstr "Değişiklik istendi"
@@ -402,7 +402,7 @@ msgstr "Yok"
 #. translators: %d: number of open comments
 #. translators: %d: number of open feedback items
 #: includes/class-erdo-draft-links-admin-list.php:300
-#: includes/class-erdo-draft-links-admin-pages.php:68
+#: includes/class-erdo-draft-links-admin-pages.php:73
 #: includes/class-erdo-draft-links-post-list.php:99
 #: assets/js/build/sidebar.js:12
 #, js-format,php-format
@@ -411,115 +411,116 @@ msgid_plural "%d open comments"
 msgstr[0] "%d açık yorum"
 msgstr[1] "%d açık yorum"
 
-#: includes/class-erdo-draft-links-admin-pages.php:72
-#: includes/class-erdo-draft-links-admin-pages.php:73
+#: includes/class-erdo-draft-links-admin-pages.php:77
+#: includes/class-erdo-draft-links-admin-pages.php:78
 msgid "Draft Links"
 msgstr "Draft Links"
 
-#: includes/class-erdo-draft-links-admin-pages.php:81
-#: includes/class-erdo-draft-links-admin-pages.php:408
+#: includes/class-erdo-draft-links-admin-pages.php:86
+#: includes/class-erdo-draft-links-admin-pages.php:416
 #: assets/js/build/sidebar.js:13
 msgid "Share links"
 msgstr "Paylaşım linkleri"
 
-#: includes/class-erdo-draft-links-admin-pages.php:81
+#: includes/class-erdo-draft-links-admin-pages.php:86
 msgid "Links"
 msgstr "Bağlantılar"
 
-#: includes/class-erdo-draft-links-admin-pages.php:82
-#: includes/class-erdo-draft-links-admin-pages.php:443
+#: includes/class-erdo-draft-links-admin-pages.php:87
+#: includes/class-erdo-draft-links-admin-pages.php:452
 #: includes/class-erdo-draft-links-feedback-list.php:54
 msgid "Feedback"
 msgstr "Geri Bildirim"
 
-#: includes/class-erdo-draft-links-admin-pages.php:83
-#: includes/class-erdo-draft-links-settings.php:175
+#: includes/class-erdo-draft-links-admin-pages.php:88
+#: includes/class-erdo-draft-links-settings.php:185
 msgid "Draft Links settings"
 msgstr "Draft Links ayarları"
 
-#: includes/class-erdo-draft-links-admin-pages.php:83
-#: includes/class-erdo-draft-links-admin-pages.php:121
+#: includes/class-erdo-draft-links-admin-pages.php:88
+#: includes/class-erdo-draft-links-admin-pages.php:126
 msgid "Settings"
 msgstr "Ayarlar"
 
-#: includes/class-erdo-draft-links-admin-pages.php:239
-#: includes/class-erdo-draft-links-admin-pages.php:541
+#: includes/class-erdo-draft-links-admin-pages.php:247
+#: includes/class-erdo-draft-links-admin-pages.php:547
+#: includes/class-erdo-draft-links-admin-pages.php:600
 msgid "You do not have permission to perform this action."
 msgstr "Bu işlemi gerçekleştirme yetkiniz yok."
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-privacy.php:72
 msgid "Date"
 msgstr "Tarih"
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-privacy.php:68
 msgid "Type"
 msgstr "Tür"
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-privacy.php:66
 msgid "Name"
 msgstr "İsim"
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-privacy.php:67
 msgid "Email"
 msgstr "E-posta"
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 msgid "Text on the page"
 msgstr "Sayfadaki metin"
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-privacy.php:70
 msgid "Suggested text"
 msgstr "Önerilen metin"
 
-#: includes/class-erdo-draft-links-admin-pages.php:252
+#: includes/class-erdo-draft-links-admin-pages.php:260
 #: includes/class-erdo-draft-links-privacy.php:69
 #: assets/js/build/sidebar.js:3
 msgid "Message"
 msgstr "Mesaj"
 
 #. translators: %s: search terms
-#: includes/class-erdo-draft-links-admin-pages.php:414
+#: includes/class-erdo-draft-links-admin-pages.php:422
 #, php-format
 msgid "Search results for: %s"
 msgstr "Arama sonuçları: %s"
 
-#: includes/class-erdo-draft-links-admin-pages.php:419
+#: includes/class-erdo-draft-links-admin-pages.php:427
 msgid "Links are created from the post editor’s “Share for review” panel. Anyone with an active link can open the draft without logging in."
 msgstr "Linkler yazı düzenleyicideki “İnceleme için paylaş” panelinden oluşturulur. Etkin bir linke sahip olan herkes taslağı giriş yapmadan açabilir."
 
-#: includes/class-erdo-draft-links-admin-pages.php:429
+#: includes/class-erdo-draft-links-admin-pages.php:437
 msgid "Search links"
 msgstr "Linklerde ara"
 
-#: includes/class-erdo-draft-links-admin-pages.php:445
+#: includes/class-erdo-draft-links-admin-pages.php:454
 msgid "Export CSV"
 msgstr "CSV indir"
 
-#: includes/class-erdo-draft-links-admin-pages.php:478
+#: includes/class-erdo-draft-links-admin-pages.php:487
 #: assets/js/build/sidebar.js:7
 msgid "Link turned off."
 msgstr "Link kapatıldı."
 
-#: includes/class-erdo-draft-links-admin-pages.php:479
+#: includes/class-erdo-draft-links-admin-pages.php:488
 msgid "Link turned on again."
 msgstr "Bağlantı yeniden açıldı."
 
-#: includes/class-erdo-draft-links-admin-pages.php:480
+#: includes/class-erdo-draft-links-admin-pages.php:489
 msgid "Link deleted."
 msgstr "Link silindi."
 
-#: includes/class-erdo-draft-links-admin-pages.php:481
+#: includes/class-erdo-draft-links-admin-pages.php:490
 #: assets/js/build/sidebar.js:7
 msgid "Link now expires in 7 days."
 msgstr "Link artık 7 gün sonra sona erecek."
 
 #. translators: %d: number of links
-#: includes/class-erdo-draft-links-admin-pages.php:483
+#: includes/class-erdo-draft-links-admin-pages.php:492
 #, php-format
 msgid "%d link deleted."
 msgid_plural "%d links deleted."
@@ -527,31 +528,31 @@ msgstr[0] "%d link silindi."
 msgstr[1] "%d link silindi."
 
 #. translators: %d: number of links
-#: includes/class-erdo-draft-links-admin-pages.php:485
+#: includes/class-erdo-draft-links-admin-pages.php:494
 #, php-format
 msgid "%d link turned off."
 msgid_plural "%d links turned off."
 msgstr[0] "%d link kapatıldı."
 msgstr[1] "%d link kapatıldı."
 
-#: includes/class-erdo-draft-links-admin-pages.php:486
+#: includes/class-erdo-draft-links-admin-pages.php:495
 msgid "Reply sent."
 msgstr "Yanıt gönderildi."
 
-#: includes/class-erdo-draft-links-admin-pages.php:487
+#: includes/class-erdo-draft-links-admin-pages.php:496
 msgid "Marked as resolved."
 msgstr "Çözüldü olarak işaretlendi."
 
-#: includes/class-erdo-draft-links-admin-pages.php:488
+#: includes/class-erdo-draft-links-admin-pages.php:497
 msgid "Reopened."
 msgstr "Yeniden açıldı."
 
-#: includes/class-erdo-draft-links-admin-pages.php:489
+#: includes/class-erdo-draft-links-admin-pages.php:498
 msgid "Feedback deleted."
 msgstr "Geri bildirim silindi."
 
 #. translators: %d: number of feedback items
-#: includes/class-erdo-draft-links-admin-pages.php:491
+#: includes/class-erdo-draft-links-admin-pages.php:500
 #, php-format
 msgid "%d item updated."
 msgid_plural "%d items updated."
@@ -559,15 +560,31 @@ msgstr[0] "%d öğe güncellendi."
 msgstr[1] "%d öğe güncellendi."
 
 #. translators: %d: number of feedback items
-#: includes/class-erdo-draft-links-admin-pages.php:493
+#: includes/class-erdo-draft-links-admin-pages.php:502
 #, php-format
 msgid "%d item deleted."
 msgid_plural "%d items deleted."
 msgstr[0] "%d öğe silindi."
 msgstr[1] "%d öğe silindi."
 
+#. translators: %s: number of approvals
+#: includes/class-erdo-draft-links-admin-pages.php:533
+#, php-format
+msgid "Draft Links has collected %s approval for you. How is it working out?"
+msgid_plural "Draft Links has collected %s approvals for you. How is it working out?"
+msgstr[0] "Draft Links sizin için %s onay topladı. Eklentiden memnun musunuz?"
+msgstr[1] "Draft Links sizin için %s onay topladı. Eklentiden memnun musunuz?"
+
+#: includes/class-erdo-draft-links-admin-pages.php:538
+msgid "Write a review"
+msgstr "Değerlendirme yaz"
+
+#: includes/class-erdo-draft-links-admin-pages.php:540
+msgid "Don’t ask again"
+msgstr "Bir daha sorma"
+
 #. translators: %d: number of days
-#: includes/class-erdo-draft-links-admin-pages.php:505
+#: includes/class-erdo-draft-links-admin-pages.php:564
 #, php-format
 msgid "Expired links are deleted automatically %d day after they expire."
 msgid_plural "Expired links are deleted automatically %d days after they expire."
@@ -575,13 +592,13 @@ msgstr[0] "Süresi dolan linkler, süreleri dolduktan %d gün sonra otomatik ola
 msgstr[1] "Süresi dolan linkler, süreleri dolduktan %d gün sonra otomatik olarak silinir."
 
 #. translators: 1: date of the last cleanup, 2: number of links removed
-#: includes/class-erdo-draft-links-admin-pages.php:509
+#: includes/class-erdo-draft-links-admin-pages.php:568
 #, php-format
 msgid "Last run: %1$s (%2$d removed)."
 msgstr "Son çalışma: %1$s (%2$d silindi)."
 
-#: includes/class-erdo-draft-links-admin-pages.php:512
-#: includes/class-erdo-draft-links-frontend.php:612
+#: includes/class-erdo-draft-links-admin-pages.php:571
+#: includes/class-erdo-draft-links-frontend.php:622
 msgid "Change"
 msgstr "Değiştir"
 
@@ -725,7 +742,7 @@ msgid "Views: %d"
 msgstr "Görüntülenme: %d"
 
 #: includes/class-erdo-draft-links-admin.php:565
-#: includes/class-erdo-draft-links-frontend.php:656
+#: includes/class-erdo-draft-links-frontend.php:666
 #: includes/class-erdo-draft-links-review.php:97
 #: includes/class-erdo-draft-links-visitor-api.php:234
 msgid "An error occurred. Please try again."
@@ -794,14 +811,14 @@ msgid_plural "View all %d open items"
 msgstr[0] "%d açık öğeyi görüntüle"
 msgstr[1] "%d açık öğenin tümünü görüntüle"
 
-#: includes/class-erdo-draft-links-db.php:777
+#: includes/class-erdo-draft-links-db.php:778
 msgid "Anonymous"
 msgstr "Anonim"
 
-#: includes/class-erdo-draft-links-db.php:971
+#: includes/class-erdo-draft-links-db.php:973
 #: includes/class-erdo-draft-links-feedback-list.php:108
 #: includes/class-erdo-draft-links-feedback-list.php:313
-#: includes/class-erdo-draft-links-frontend.php:624
+#: includes/class-erdo-draft-links-frontend.php:634
 msgid "Resolved"
 msgstr "Çözüldü"
 
@@ -878,19 +895,19 @@ msgid "Select feedback"
 msgstr "Geri bildirimi seç"
 
 #: includes/class-erdo-draft-links-feedback-list.php:172
-#: includes/class-erdo-draft-links-frontend.php:644
+#: includes/class-erdo-draft-links-frontend.php:654
 #: assets/js/build/sidebar.js:14
 msgid "Comment"
 msgstr "Yorum"
 
 #: includes/class-erdo-draft-links-feedback-list.php:173
-#: includes/class-erdo-draft-links-frontend.php:598
+#: includes/class-erdo-draft-links-frontend.php:608
 #: assets/js/build/sidebar.js:14
 msgid "Note on page"
 msgstr "Sayfada not"
 
 #: includes/class-erdo-draft-links-feedback-list.php:174
-#: includes/class-erdo-draft-links-frontend.php:649
+#: includes/class-erdo-draft-links-frontend.php:659
 #: assets/js/build/sidebar.js:14
 msgid "Text suggestion"
 msgstr "Metin önerisi"
@@ -907,12 +924,12 @@ msgid "Team only"
 msgstr "Yalnızca ekip"
 
 #: includes/class-erdo-draft-links-feedback-list.php:219
-#: includes/class-erdo-draft-links-frontend.php:625
+#: includes/class-erdo-draft-links-frontend.php:635
 msgid "Team"
 msgstr "Ekip"
 
 #: includes/class-erdo-draft-links-feedback-list.php:230
-#: includes/class-erdo-draft-links-frontend.php:607
+#: includes/class-erdo-draft-links-frontend.php:617
 #: assets/js/build/sidebar.js:14
 msgid "Reply"
 msgstr "Yanıt"
@@ -936,7 +953,7 @@ msgid "The reviewer sees your reply next time they open the draft."
 msgstr "İnceleyen kişi yanıtınızı taslağı bir sonraki açışında görür."
 
 #: includes/class-erdo-draft-links-feedback-list.php:239
-#: includes/class-erdo-draft-links-frontend.php:608
+#: includes/class-erdo-draft-links-frontend.php:618
 #: assets/js/build/sidebar.js:14
 msgid "Send reply"
 msgstr "Yanıtı gönder"
@@ -956,7 +973,7 @@ msgid "All feedback on this post"
 msgstr "Bu yazıdaki tüm geri bildirimler"
 
 #: includes/class-erdo-draft-links-feedback-list.php:309
-#: includes/class-erdo-draft-links-frontend.php:650
+#: includes/class-erdo-draft-links-frontend.php:660
 #: assets/js/build/sidebar.js:14
 msgid "Accepted"
 msgstr "Kabul edildi"
@@ -982,50 +999,50 @@ msgstr "Şifre doğru değil."
 msgid "Private draft preview. Open this link in your browser to view it."
 msgstr "Özel taslak önizlemesi. Görüntülemek için bu bağlantıyı tarayıcınızda açın."
 
-#: includes/class-erdo-draft-links-frontend.php:590
+#: includes/class-erdo-draft-links-frontend.php:600
 msgid "Draft preview"
 msgstr "Taslak önizlemesi"
 
-#: includes/class-erdo-draft-links-frontend.php:591
+#: includes/class-erdo-draft-links-frontend.php:601
 msgid "What’s new since your last review"
 msgstr "Son incelemenizden bu yana yenilikler"
 
-#: includes/class-erdo-draft-links-frontend.php:592
+#: includes/class-erdo-draft-links-frontend.php:602
 msgid "Preview"
 msgstr "Önizleme"
 
 #. translators: %s: relative time, e.g. "in 3 days"
-#: includes/class-erdo-draft-links-frontend.php:595
+#: includes/class-erdo-draft-links-frontend.php:605
 #, php-format
 msgid "Link expires %s"
 msgstr "Linkin süresi %s doluyor"
 
-#: includes/class-erdo-draft-links-frontend.php:596
+#: includes/class-erdo-draft-links-frontend.php:606
 msgid "Review toolbar"
 msgstr "İnceleme araç çubuğu"
 
-#: includes/class-erdo-draft-links-frontend.php:597
+#: includes/class-erdo-draft-links-frontend.php:607
 msgid "Comments"
 msgstr "Yorumlar"
 
-#: includes/class-erdo-draft-links-frontend.php:599
+#: includes/class-erdo-draft-links-frontend.php:609
 msgid "Approve"
 msgstr "Onayla"
 
-#: includes/class-erdo-draft-links-frontend.php:600
-#: includes/class-erdo-draft-links-frontend.php:631
+#: includes/class-erdo-draft-links-frontend.php:610
+#: includes/class-erdo-draft-links-frontend.php:641
 msgid "Request changes"
 msgstr "Değişiklik iste"
 
-#: includes/class-erdo-draft-links-frontend.php:601
+#: includes/class-erdo-draft-links-frontend.php:611
 msgid "Hide toolbar"
 msgstr "Araç çubuğunu gizle"
 
-#: includes/class-erdo-draft-links-frontend.php:603
+#: includes/class-erdo-draft-links-frontend.php:613
 msgid "Close"
 msgstr "Kapat"
 
-#: includes/class-erdo-draft-links-frontend.php:604
+#: includes/class-erdo-draft-links-frontend.php:614
 #: assets/js/build/sidebar.js:1
 #: assets/js/build/sidebar.js:3
 #: assets/js/build/sidebar.js:14
@@ -1033,174 +1050,174 @@ msgstr "Kapat"
 msgid "Cancel"
 msgstr "Vazgeç"
 
-#: includes/class-erdo-draft-links-frontend.php:605
-#: includes/class-erdo-draft-links-frontend.php:691
+#: includes/class-erdo-draft-links-frontend.php:615
+#: includes/class-erdo-draft-links-frontend.php:701
 #: assets/js/build/sidebar.js:3
 msgid "Send"
 msgstr "Gönder"
 
-#: includes/class-erdo-draft-links-frontend.php:606
+#: includes/class-erdo-draft-links-frontend.php:616
 msgid "Sending…"
 msgstr "Gönderiliyor…"
 
-#: includes/class-erdo-draft-links-frontend.php:609
-#: includes/class-erdo-draft-links-frontend.php:678
+#: includes/class-erdo-draft-links-frontend.php:619
+#: includes/class-erdo-draft-links-frontend.php:688
 msgid "Your name"
 msgstr "Adınız"
 
-#: includes/class-erdo-draft-links-frontend.php:610
+#: includes/class-erdo-draft-links-frontend.php:620
 msgid "Email (optional)"
 msgstr "E-posta (isteğe bağlı)"
 
-#: includes/class-erdo-draft-links-frontend.php:611
+#: includes/class-erdo-draft-links-frontend.php:621
 msgid "Only used to let you know when someone replies."
 msgstr "Yalnızca biri yanıt verdiğinde size haber vermek için kullanılır."
 
 #. translators: %s: reviewer name
-#: includes/class-erdo-draft-links-frontend.php:614
+#: includes/class-erdo-draft-links-frontend.php:624
 #, php-format
 msgid "Commenting as %s"
 msgstr "%s olarak yorum yapıyorsunuz"
 
-#: includes/class-erdo-draft-links-frontend.php:615
-#: includes/class-erdo-draft-links-frontend.php:688
+#: includes/class-erdo-draft-links-frontend.php:625
+#: includes/class-erdo-draft-links-frontend.php:698
 msgid "Your comment"
 msgstr "Yorumunuz"
 
-#: includes/class-erdo-draft-links-frontend.php:616
+#: includes/class-erdo-draft-links-frontend.php:626
 msgid "What do you think?"
 msgstr "Ne düşünüyorsunuz?"
 
-#: includes/class-erdo-draft-links-frontend.php:617
+#: includes/class-erdo-draft-links-frontend.php:627
 msgid "What should change here?"
 msgstr "Burada ne değişmeli?"
 
-#: includes/class-erdo-draft-links-frontend.php:618
+#: includes/class-erdo-draft-links-frontend.php:628
 msgid "Click the part of the page you want to comment on. Press Esc to cancel."
 msgstr "Yorum yapmak istediğiniz sayfa bölümüne tıklayın. Vazgeçmek için Esc tuşuna basın."
 
 #. translators: %d: note number
-#: includes/class-erdo-draft-links-frontend.php:620
+#: includes/class-erdo-draft-links-frontend.php:630
 #, php-format
 msgid "Note %d"
 msgstr "Not %d"
 
-#: includes/class-erdo-draft-links-frontend.php:621
+#: includes/class-erdo-draft-links-frontend.php:631
 #: assets/js/build/sidebar.js:14
 msgid "Show on page"
 msgstr "Sayfada göster"
 
-#: includes/class-erdo-draft-links-frontend.php:622
+#: includes/class-erdo-draft-links-frontend.php:632
 msgid "This part of the page has changed since the note was left."
 msgstr "Not bırakıldıktan sonra sayfanın bu bölümü değişti."
 
-#: includes/class-erdo-draft-links-frontend.php:623
+#: includes/class-erdo-draft-links-frontend.php:633
 msgid "No comments yet. Write one below, or use “Note on page” to point at something specific."
 msgstr "Henüz yorum yok. Aşağıya bir yorum yazın ya da belirli bir yeri göstermek için “Sayfada not” özelliğini kullanın."
 
-#: includes/class-erdo-draft-links-frontend.php:627
+#: includes/class-erdo-draft-links-frontend.php:637
 msgid "Requested changes"
 msgstr "Değişiklik istedi"
 
-#: includes/class-erdo-draft-links-frontend.php:628
+#: includes/class-erdo-draft-links-frontend.php:638
 msgid "Approve this draft?"
 msgstr "Bu taslak onaylansın mı?"
 
-#: includes/class-erdo-draft-links-frontend.php:629
+#: includes/class-erdo-draft-links-frontend.php:639
 msgid "The author will be told it is good to go."
 msgstr "Yazara hazır olduğu bildirilecek."
 
-#: includes/class-erdo-draft-links-frontend.php:630
+#: includes/class-erdo-draft-links-frontend.php:640
 #: assets/js/build/sidebar.js:3
 msgid "Message (optional)"
 msgstr "Mesaj (isteğe bağlı)"
 
-#: includes/class-erdo-draft-links-frontend.php:632
+#: includes/class-erdo-draft-links-frontend.php:642
 msgid "Tell the author what should change. Your comments and notes stay attached."
 msgstr "Yazara neyin değişmesi gerektiğini anlatın. Yorumlarınız ve notlarınız ekli kalır."
 
-#: includes/class-erdo-draft-links-frontend.php:633
+#: includes/class-erdo-draft-links-frontend.php:643
 msgid "What should change?"
 msgstr "Ne değişmeli?"
 
 #. translators: %s: reviewer name
-#: includes/class-erdo-draft-links-frontend.php:635
+#: includes/class-erdo-draft-links-frontend.php:645
 #, php-format
 msgid "Approved by %s"
 msgstr "%s onayladı"
 
 #. translators: %s: reviewer name
-#: includes/class-erdo-draft-links-frontend.php:637
+#: includes/class-erdo-draft-links-frontend.php:647
 #, php-format
 msgid "Changes requested by %s"
 msgstr "%s değişiklik istedi"
 
-#: includes/class-erdo-draft-links-frontend.php:638
+#: includes/class-erdo-draft-links-frontend.php:648
 msgid "Updated since the last review"
 msgstr "Son incelemeden bu yana güncellendi"
 
-#: includes/class-erdo-draft-links-frontend.php:639
+#: includes/class-erdo-draft-links-frontend.php:649
 msgid "Thanks! The author has been told you approved it."
 msgstr "Teşekkürler! Yazara onayladığınız bildirildi."
 
-#: includes/class-erdo-draft-links-frontend.php:640
+#: includes/class-erdo-draft-links-frontend.php:650
 msgid "Thanks! The author has your change requests."
 msgstr "Teşekkürler! Değişiklik istekleriniz yazara iletildi."
 
-#: includes/class-erdo-draft-links-frontend.php:641
+#: includes/class-erdo-draft-links-frontend.php:651
 msgid "Comment sent."
 msgstr "Yorum gönderildi."
 
-#: includes/class-erdo-draft-links-frontend.php:642
+#: includes/class-erdo-draft-links-frontend.php:652
 msgid "Note added."
 msgstr "Not eklendi."
 
-#: includes/class-erdo-draft-links-frontend.php:643
-#: includes/class-erdo-draft-links-frontend.php:683
+#: includes/class-erdo-draft-links-frontend.php:653
+#: includes/class-erdo-draft-links-frontend.php:693
 msgid "Your email"
 msgstr "E-posta adresiniz"
 
-#: includes/class-erdo-draft-links-frontend.php:645
+#: includes/class-erdo-draft-links-frontend.php:655
 msgid "Suggest new text"
 msgstr "Yeni metin öner"
 
-#: includes/class-erdo-draft-links-frontend.php:646
+#: includes/class-erdo-draft-links-frontend.php:656
 msgid "Change the text to"
 msgstr "Metin şöyle olsun"
 
-#: includes/class-erdo-draft-links-frontend.php:647
+#: includes/class-erdo-draft-links-frontend.php:657
 msgid "Why? (optional)"
 msgstr "Neden? (isteğe bağlı)"
 
-#: includes/class-erdo-draft-links-frontend.php:648
+#: includes/class-erdo-draft-links-frontend.php:658
 msgid "Change the text first, then send it."
 msgstr "Önce metni değiştirin, sonra gönderin."
 
-#: includes/class-erdo-draft-links-frontend.php:651
+#: includes/class-erdo-draft-links-frontend.php:661
 msgid "Not used"
 msgstr "Kullanılmadı"
 
-#: includes/class-erdo-draft-links-frontend.php:652
+#: includes/class-erdo-draft-links-frontend.php:662
 msgid "You have a new reply."
 msgstr "Yeni bir yanıtınız var."
 
-#: includes/class-erdo-draft-links-frontend.php:653
+#: includes/class-erdo-draft-links-frontend.php:663
 msgid "This page was just updated."
 msgstr "Bu sayfa az önce güncellendi."
 
-#: includes/class-erdo-draft-links-frontend.php:654
+#: includes/class-erdo-draft-links-frontend.php:664
 msgid "Show the new version"
 msgstr "Yeni sürümü göster"
 
-#: includes/class-erdo-draft-links-frontend.php:655
+#: includes/class-erdo-draft-links-frontend.php:665
 msgid "This draft was approved and the review is closed."
 msgstr "Bu taslak onaylandı ve inceleme kapatıldı."
 
-#: includes/class-erdo-draft-links-frontend.php:657
+#: includes/class-erdo-draft-links-frontend.php:667
 msgid "Could not load the conversation."
 msgstr "Konuşma yüklenemedi."
 
-#: includes/class-erdo-draft-links-frontend.php:674
+#: includes/class-erdo-draft-links-frontend.php:684
 msgid "Thanks! Your feedback has been sent."
 msgstr "Teşekkürler! Geri bildiriminiz gönderildi."
 
@@ -1408,17 +1425,92 @@ msgstr "Hatırlatma: lütfen inceleyin: %s"
 msgid "\"%s\" is still waiting for your feedback."
 msgstr "\"%s\" hâlâ görüşünüzü bekliyor."
 
-#: includes/class-erdo-draft-links-notifications.php:250
+#. translators: 1: post title, 2: number of comments
+#: includes/class-erdo-draft-links-notifications.php:279
+#, php-format
+msgid "%1$s: %2$d open comment"
+msgid_plural "%1$s: %2$d open comments"
+msgstr[0] "%1$s: %2$d açık yorum"
+msgstr[1] "%1$s: %2$d açık yorum"
+
+#: includes/class-erdo-draft-links-notifications.php:282
+msgid "Waiting for you"
+msgstr "Sizi bekleyenler"
+
+#: includes/class-erdo-draft-links-notifications.php:291
+#, php-format
+msgid "last opened %s ago"
+msgstr "en son %s önce açıldı"
+
+#: includes/class-erdo-draft-links-notifications.php:292
+msgid "not opened yet"
+msgstr "henüz açılmadı"
+
+#: includes/class-erdo-draft-links-notifications.php:295
+msgid "Waiting for the reviewer"
+msgstr "Müşteriyi bekleyenler"
+
+#. translators: 1: post title, 2: reviewer name
+#: includes/class-erdo-draft-links-notifications.php:302
+#, php-format
+msgid "%1$s, by %2$s"
+msgstr "%1$s, onaylayan: %2$s"
+
+#: includes/class-erdo-draft-links-notifications.php:304
+msgid "Approved in the last 7 days"
+msgstr "Son 7 günde onaylananlar"
+
+#. translators: %s: URL of the links screen
+#: includes/class-erdo-draft-links-notifications.php:308
+#, php-format
+msgid "All links: %s"
+msgstr "Tüm linkler: %s"
+
+#: includes/class-erdo-draft-links-notifications.php:309
+msgid "You get this on Mondays when something is open. An administrator can switch it off under Draft Links → Settings."
+msgstr "Bu e-posta, açık bir iş olduğunda pazartesi günleri gelir. Bir yönetici Draft Links → Ayarlar sayfasından kapatabilir."
+
+#. translators: %s: site name
+#: includes/class-erdo-draft-links-notifications.php:314
+#, php-format
+msgid "Your draft reviews this week: %s"
+msgstr "Bu haftaki taslak incelemeleriniz: %s"
+
+#. translators: %d: number of posts not listed
+#: includes/class-erdo-draft-links-notifications.php:326
+#, php-format
+msgid "and %d more"
+msgid_plural "and %d more"
+msgstr[0] "ve %d tane daha"
+msgstr[1] "ve %d tane daha"
+
+#: includes/class-erdo-draft-links-notifications.php:342
+msgid "Draft Links test email"
+msgstr "Draft Links test e-postası"
+
+#: includes/class-erdo-draft-links-notifications.php:343
+msgid "It works: your site can send Draft Links notifications to this address."
+msgstr "Çalışıyor: siteniz bu adrese Draft Links bildirimleri gönderebiliyor."
+
+#: includes/class-erdo-draft-links-notifications.php:350
+msgid "unknown error"
+msgstr "bilinmeyen hata"
+
+#: includes/class-erdo-draft-links-notifications.php:364
+msgid "It works: Draft Links notifications will show up here."
+msgstr "Çalışıyor: Draft Links bildirimleri burada görünecek."
+
+#: includes/class-erdo-draft-links-notifications.php:374
 msgid "You don’t need an account. Use the bar at the bottom of the page to comment, point at something on the page, and approve or request changes."
 msgstr "Hesap açmanız gerekmez. Yorum yapmak, sayfada bir yeri işaretlemek, onaylamak veya değişiklik istemek için sayfanın altındaki çubuğu kullanın."
 
 #. translators: %s: date and time
-#: includes/class-erdo-draft-links-notifications.php:253
+#: includes/class-erdo-draft-links-notifications.php:377
 #, php-format
 msgid "The link works until %s."
 msgstr "Bağlantı %s tarihine kadar çalışır."
 
-#: includes/class-erdo-draft-links-notifications.php:256
+#: includes/class-erdo-draft-links-notifications.php:380
 msgid "You will be asked for a password, which you get separately."
 msgstr "Size ayrıca iletilecek bir parola istenecek."
 
@@ -1431,7 +1523,7 @@ msgid "Not shared"
 msgstr "Paylaşılmadı"
 
 #: includes/class-erdo-draft-links-post-list.php:134
-#: includes/class-erdo-draft-links-site-editor.php:104
+#: includes/class-erdo-draft-links-site-editor.php:107
 #: assets/js/build/sidebar.js:13
 msgid "Copy share link"
 msgstr "Paylaşım linkini kopyala"
@@ -1496,236 +1588,260 @@ msgstr "Bu taslak onaylandı ve inceleme kapatıldı. Hâlâ değişmesi gereken
 msgid "Please enter your email address."
 msgstr "Lütfen e-posta adresinizi girin."
 
-#: includes/class-erdo-draft-links-settings.php:89
+#: includes/class-erdo-draft-links-settings.php:90
 msgid "Sharing"
 msgstr "Paylaşım"
 
-#: includes/class-erdo-draft-links-settings.php:90
+#: includes/class-erdo-draft-links-settings.php:91
 msgid "Reviewing"
 msgstr "İnceleme"
 
-#: includes/class-erdo-draft-links-settings.php:91
+#: includes/class-erdo-draft-links-settings.php:92
 msgid "Email notifications"
 msgstr "E-posta bildirimleri"
 
-#: includes/class-erdo-draft-links-settings.php:92
-#: includes/class-erdo-draft-links-settings.php:105
+#: includes/class-erdo-draft-links-settings.php:93
+#: includes/class-erdo-draft-links-settings.php:107
 msgid "AI helpers"
 msgstr "Yapay zekâ yardımcıları"
 
-#: includes/class-erdo-draft-links-settings.php:93
+#: includes/class-erdo-draft-links-settings.php:94
 msgid "Data"
 msgstr "Veri"
 
-#: includes/class-erdo-draft-links-settings.php:96
+#: includes/class-erdo-draft-links-settings.php:97
 msgid "Where links can be shared"
 msgstr "Linklerin paylaşılabileceği yerler"
 
-#: includes/class-erdo-draft-links-settings.php:97
+#: includes/class-erdo-draft-links-settings.php:98
 msgid "Links expire after"
 msgstr "Linklerin süresi"
 
-#: includes/class-erdo-draft-links-settings.php:98
+#: includes/class-erdo-draft-links-settings.php:99
 msgid "When a post is published"
 msgstr "Bir yazı yayınlandığında"
 
-#: includes/class-erdo-draft-links-settings.php:99
+#: includes/class-erdo-draft-links-settings.php:100
 msgid "Reviewer details"
 msgstr "Gözden geçirenin bilgileri"
 
-#: includes/class-erdo-draft-links-settings.php:100
+#: includes/class-erdo-draft-links-settings.php:101
 msgid "After an approval"
 msgstr "Onaydan sonra"
 
-#: includes/class-erdo-draft-links-settings.php:101
+#: includes/class-erdo-draft-links-settings.php:102
 msgid "Email me when"
 msgstr "Şu durumlarda bana e-posta gönder"
 
-#: includes/class-erdo-draft-links-settings.php:102
+#: includes/class-erdo-draft-links-settings.php:103
 msgid "Also notify"
 msgstr "Ayrıca bildir"
 
-#: includes/class-erdo-draft-links-settings.php:103
+#: includes/class-erdo-draft-links-settings.php:104
 msgid "Several comments in a row"
 msgstr "Art arda gelen yorumlar"
 
-#: includes/class-erdo-draft-links-settings.php:104
+#: includes/class-erdo-draft-links-settings.php:105
+msgid "Weekly summary"
+msgstr "Haftalık özet"
+
+#: includes/class-erdo-draft-links-settings.php:106
 msgid "Slack or webhook"
 msgstr "Slack veya webhook"
 
-#: includes/class-erdo-draft-links-settings.php:106
+#: includes/class-erdo-draft-links-settings.php:108
 msgid "Expired links"
 msgstr "Süresi dolan linkler"
 
-#: includes/class-erdo-draft-links-settings.php:107
+#: includes/class-erdo-draft-links-settings.php:109
 msgid "When the plugin is deleted"
 msgstr "Eklenti silindiğinde"
 
-#: includes/class-erdo-draft-links-settings.php:135
+#: includes/class-erdo-draft-links-settings.php:145
 msgid "Some of the extra email addresses were not valid and were removed."
 msgstr "Ek e-posta adreslerinden bazıları geçerli değildi ve kaldırıldı."
 
-#: includes/class-erdo-draft-links-settings.php:143
+#: includes/class-erdo-draft-links-settings.php:152
 msgid "The webhook address must be a public https:// URL. It was not saved."
 msgstr "Webhook adresi herkese açık bir https:// adresi olmalıdır. Kaydedilmedi."
 
-#: includes/class-erdo-draft-links-settings.php:171
+#: includes/class-erdo-draft-links-settings.php:181
 msgid "You do not have permission to view this page."
 msgstr "Bu sayfayı görüntüleme yetkiniz yok."
 
-#: includes/class-erdo-draft-links-settings.php:192
+#: includes/class-erdo-draft-links-settings.php:202
 msgid "Emails go to whoever created the link and the post’s author (or the site admin email if neither has one)."
 msgstr "E-postalar linki oluşturan kişiye ve yazının yazarına gider (ikisinin de e-postası yoksa site yöneticisinin e-postasına)."
 
-#: includes/class-erdo-draft-links-settings.php:215
+#: includes/class-erdo-draft-links-settings.php:225
 msgid "A theme or plugin also changes this list with the erdo_draft_links_supported_post_types filter, which takes precedence."
 msgstr "Bir tema veya eklenti de bu listeyi erdo_draft_links_supported_post_types filtresiyle değiştiriyor; filtre önceliklidir."
 
-#: includes/class-erdo-draft-links-settings.php:221
+#: includes/class-erdo-draft-links-settings.php:231
 msgid "24 hours"
 msgstr "24 saat"
 
-#: includes/class-erdo-draft-links-settings.php:222
+#: includes/class-erdo-draft-links-settings.php:232
 msgid "48 hours"
 msgstr "48 saat"
 
-#: includes/class-erdo-draft-links-settings.php:223
+#: includes/class-erdo-draft-links-settings.php:233
 msgid "7 days"
 msgstr "7 gün"
 
-#: includes/class-erdo-draft-links-settings.php:224
+#: includes/class-erdo-draft-links-settings.php:234
 msgid "30 days"
 msgstr "30 gün"
 
-#: includes/class-erdo-draft-links-settings.php:231
+#: includes/class-erdo-draft-links-settings.php:241
 msgid "Used by “Create share link”. You can still pick another duration for any link."
 msgstr "“Paylaşım linki oluştur” tarafından kullanılır. Her link için yine başka bir süre seçebilirsiniz."
 
-#: includes/class-erdo-draft-links-settings.php:239
+#: includes/class-erdo-draft-links-settings.php:249
 msgid "Turn off its share links automatically"
 msgstr "Paylaşım linklerini otomatik olarak kapat"
 
-#: includes/class-erdo-draft-links-settings.php:241
+#: includes/class-erdo-draft-links-settings.php:251
 msgid "Otherwise the editor offers to turn them off right after publishing."
 msgstr "Aksi halde düzenleyici, yayınladıktan hemen sonra linkleri kapatmayı önerir."
 
-#: includes/class-erdo-draft-links-settings.php:255
+#: includes/class-erdo-draft-links-settings.php:265
 msgid "Ask reviewers for their email address"
 msgstr "Gözden geçirenlerden e-posta adresi iste"
 
-#: includes/class-erdo-draft-links-settings.php:255
+#: includes/class-erdo-draft-links-settings.php:265
 msgid "Normally only a name is needed and the email is optional."
 msgstr "Normalde yalnızca ad gerekir, e-posta isteğe bağlıdır."
 
-#: includes/class-erdo-draft-links-settings.php:259
+#: includes/class-erdo-draft-links-settings.php:269
 msgid "Close the review"
 msgstr "İncelemeyi kapat"
 
-#: includes/class-erdo-draft-links-settings.php:259
+#: includes/class-erdo-draft-links-settings.php:269
 msgid "The reviewer can still open the page but not comment or change the decision, until you edit the post or reopen the review."
 msgstr "Siz yazıyı düzenleyene veya incelemeyi yeniden açana kadar gözden geçiren sayfayı açabilir ama yorum yapamaz ve kararını değiştiremez."
 
-#: includes/class-erdo-draft-links-settings.php:263
+#: includes/class-erdo-draft-links-settings.php:273
 msgid "Combine them into one email"
 msgstr "Tek e-postada topla"
 
-#: includes/class-erdo-draft-links-settings.php:263
+#: includes/class-erdo-draft-links-settings.php:273
 msgid "The email goes out once the reviewer has been quiet for about five minutes. Approvals and change requests are always sent right away."
 msgstr "E-posta, gözden geçiren yaklaşık beş dakika bir şey yazmadığında gönderilir. Onaylar ve değişiklik istekleri her zaman hemen gönderilir."
 
-#: includes/class-erdo-draft-links-settings.php:272
+#: includes/class-erdo-draft-links-settings.php:277
+msgid "Send a summary on Monday mornings"
+msgstr "Pazartesi sabahları özet gönder"
+
+#: includes/class-erdo-draft-links-settings.php:277
+msgid "What is waiting for you, what is waiting for your reviewers and what was approved. Each person only gets their own links and posts, and no email when there is nothing to report. Addresses under “Also notify” get everything."
+msgstr "Sizi bekleyenler, müşterilerinizi bekleyenler ve onaylananlar. Herkes yalnızca kendi linklerini ve yazılarını görür; bildirecek bir şey yoksa e-posta gitmez. “Ayrıca bildir” alanındaki adresler her şeyi alır."
+
+#: includes/class-erdo-draft-links-settings.php:288
+msgid "The test could not be sent. Reload the page and try again."
+msgstr "Test gönderilemedi. Sayfayı yenileyip tekrar deneyin."
+
+#: includes/class-erdo-draft-links-settings.php:299
 msgid "Posts the notifications ticked above to a Slack channel (incoming webhook) or any address that accepts JSON with a “text” field. Reviewer emails are not included."
 msgstr "Yukarıda işaretli bildirimleri bir Slack kanalına (gelen webhook) veya “text” alanlı JSON kabul eden herhangi bir adrese gönderir. Gözden geçirenlerin e-postaları dahil edilmez."
 
-#: includes/class-erdo-draft-links-settings.php:277
+#: includes/class-erdo-draft-links-settings.php:300
+msgid "Send a test message"
+msgstr "Test mesajı gönder"
+
+#: includes/class-erdo-draft-links-settings.php:305
 msgid "A link is opened for the first time"
 msgstr "Bir link ilk kez açıldığında"
 
-#: includes/class-erdo-draft-links-settings.php:278
+#: includes/class-erdo-draft-links-settings.php:306
 msgid "A reviewer comments or leaves a note"
 msgstr "Bir inceleyen yorum yaptığında veya not bıraktığında"
 
-#: includes/class-erdo-draft-links-settings.php:279
+#: includes/class-erdo-draft-links-settings.php:307
 msgid "A reviewer approves or requests changes"
 msgstr "Bir inceleyen onayladığında veya değişiklik istediğinde"
 
-#: includes/class-erdo-draft-links-settings.php:280
+#: includes/class-erdo-draft-links-settings.php:308
 msgid "Someone asks for a new link after one stopped working"
 msgstr "Biri, çalışmayı durduran bir linkin ardından yeni link istediğinde"
 
-#: includes/class-erdo-draft-links-settings.php:281
+#: includes/class-erdo-draft-links-settings.php:309
 msgid "A link that hasn’t been approved expires within a day"
 msgstr "Onaylanmamış bir linkin süresi bir gün içinde dolacağında"
 
-#: includes/class-erdo-draft-links-settings.php:294
+#: includes/class-erdo-draft-links-settings.php:322
 msgid "Reviewers who leave their email are always told when someone replies to them."
 msgstr "E-postasını bırakan inceleyenlere, biri onlara yanıt verdiğinde her zaman haber verilir."
 
-#: includes/class-erdo-draft-links-settings.php:302
+#: includes/class-erdo-draft-links-settings.php:323
+msgid "Send me a test email"
+msgstr "Bana test e-postası gönder"
+
+#: includes/class-erdo-draft-links-settings.php:331
 msgid "pm@example.com, team@example.com"
 msgstr "pm@ornek.com, ekip@ornek.com"
 
-#: includes/class-erdo-draft-links-settings.php:304
+#: includes/class-erdo-draft-links-settings.php:333
 msgid "Comma-separated addresses that get every notification above."
 msgstr "Yukarıdaki tüm bildirimleri alacak, virgülle ayrılmış adresler."
 
-#: includes/class-erdo-draft-links-settings.php:308
+#: includes/class-erdo-draft-links-settings.php:337
 msgid "Summarise feedback into a to-do list, draft replies, translate comments, write the message to send with a link and a “what changed” note for reviewers. They run only when you click them, on your own AI provider account."
 msgstr "Geri bildirimi yapılacaklar listesine özetleyin, yanıt taslakları hazırlayın, yorumları çevirin, linkle gönderilecek mesajı ve inceleyenler için “neler değişti” notunu yazdırın. Yalnızca siz tıkladığınızda, kendi yapay zekâ sağlayıcı hesabınızla çalışırlar."
 
-#: includes/class-erdo-draft-links-settings.php:316
+#: includes/class-erdo-draft-links-settings.php:345
 msgid "Show the AI helpers in the editor"
 msgstr "Yapay zekâ yardımcılarını düzenleyicide göster"
 
-#: includes/class-erdo-draft-links-settings.php:320
+#: includes/class-erdo-draft-links-settings.php:349
 msgid "Needs WordPress 7.0 or newer."
 msgstr "WordPress 7.0 veya daha yeni bir sürüm gerekir."
 
-#: includes/class-erdo-draft-links-settings.php:324
+#: includes/class-erdo-draft-links-settings.php:353
 msgid "An AI provider is connected."
 msgstr "Bir yapay zekâ sağlayıcısı bağlı."
 
-#: includes/class-erdo-draft-links-settings.php:325
+#: includes/class-erdo-draft-links-settings.php:354
 msgid "No AI provider is connected yet."
 msgstr "Henüz bağlı bir yapay zekâ sağlayıcısı yok."
 
 #. translators: %s: link to the Settings → Connectors screen
-#: includes/class-erdo-draft-links-settings.php:332
+#: includes/class-erdo-draft-links-settings.php:361
 #, php-format
 msgid "Add or change your own API key under %s. Draft Links never stores it."
 msgstr "Kendi API anahtarınızı %s altında ekleyin veya değiştirin. Draft Links anahtarı asla saklamaz."
 
-#: includes/class-erdo-draft-links-settings.php:333
+#: includes/class-erdo-draft-links-settings.php:362
 msgid "Settings → Connectors"
 msgstr "Ayarlar → Bağlayıcılar"
 
-#: includes/class-erdo-draft-links-settings.php:336
+#: includes/class-erdo-draft-links-settings.php:365
 msgid "Comment text and the page’s text are sent to your provider; reviewer emails and IP addresses never are, and names are replaced with “Reviewer”."
 msgstr "Yorum metinleri ve sayfanın metni sağlayıcınıza gönderilir; inceleyenlerin e-postaları ve IP adresleri asla gönderilmez, adlar “İnceleyen” ile değiştirilir."
 
 #. translators: %s: number input for days
-#: includes/class-erdo-draft-links-settings.php:342
+#: includes/class-erdo-draft-links-settings.php:371
 #, php-format
 msgid "Delete expired links after %s days"
 msgstr "Süresi dolan linkleri %s gün sonra sil"
 
-#: includes/class-erdo-draft-links-settings.php:349
+#: includes/class-erdo-draft-links-settings.php:378
 msgid "Feedback on a post is kept until the post itself is deleted."
 msgstr "Bir yazıdaki geri bildirimler, yazının kendisi silinene kadar saklanır."
 
-#: includes/class-erdo-draft-links-settings.php:357
+#: includes/class-erdo-draft-links-settings.php:386
 msgid "Remove all links, feedback and settings"
 msgstr "Tüm linkleri, geri bildirimleri ve ayarları kaldır"
 
-#: includes/class-erdo-draft-links-settings.php:359
+#: includes/class-erdo-draft-links-settings.php:388
 msgid "Untick to keep the data if you plan to reinstall."
 msgstr "Yeniden kurmayı planlıyorsanız verileri korumak için işareti kaldırın."
 
-#: includes/class-erdo-draft-links-site-editor.php:55
+#: includes/class-erdo-draft-links-site-editor.php:58
 msgid "Latest client review decision."
 msgstr "Son müşteri inceleme kararı."
 
-#: includes/class-erdo-draft-links-site-editor.php:85
+#: includes/class-erdo-draft-links-site-editor.php:88
 msgid "Client review"
 msgstr "Müşteri incelemesi"
 
@@ -1784,6 +1900,38 @@ msgstr "Bu link çalışmıyor"
 #: includes/class-erdo-draft-links-status-page.php:89
 msgid "The link may be incomplete. Check that you copied the whole address, or ask the person who shared it to send it again."
 msgstr "Link eksik olabilir. Adresin tamamını kopyaladığınızdan emin olun veya paylaşan kişiden tekrar göndermesini isteyin."
+
+#: includes/class-erdo-draft-links-test-message.php:52
+msgid "Enter a public https:// address first."
+msgstr "Önce herkese açık bir https:// adresi girin."
+
+#. translators: %s: technical error message
+#: includes/class-erdo-draft-links-test-message.php:57
+#, php-format
+msgid "The address could not be reached: %s"
+msgstr "Adrese ulaşılamadı: %s"
+
+#. translators: %d: HTTP status code, e.g. 404
+#: includes/class-erdo-draft-links-test-message.php:61
+#, php-format
+msgid "The address answered with error %d. Check that it is copied completely."
+msgstr "Adres %d hatası döndürdü. Tamamının kopyalandığından emin olun."
+
+#: includes/class-erdo-draft-links-test-message.php:63
+msgid "Sent. The test message should be there now."
+msgstr "Gönderildi. Test mesajı şimdi orada olmalı."
+
+#. translators: %s: technical error message
+#: includes/class-erdo-draft-links-test-message.php:70
+#, php-format
+msgid "WordPress could not send the email: %s"
+msgstr "WordPress e-postayı gönderemedi: %s"
+
+#. translators: %s: email address
+#: includes/class-erdo-draft-links-test-message.php:75
+#, php-format
+msgid "Handed to your mail server for %s. If it isn’t there in a few minutes, check the spam folder; if it isn’t there either, your site needs an SMTP plugin."
+msgstr "%s adresi için e-posta sunucunuza iletildi. Birkaç dakika içinde gelmezse spam klasörüne bakın; orada da yoksa sitenize bir SMTP eklentisi gerekir."
 
 #: includes/class-erdo-draft-links-throttle.php:29
 msgid "You have sent a lot of feedback in a short time. Please wait a few minutes."
@@ -2223,6 +2371,26 @@ msgstr "Metin değiştirildi. Kalıcı olması için yazıyı kaydedin."
 #: assets/js/build/sidebar.js:14
 msgid "Could not update the status."
 msgstr "Durum güncellenemedi."
+
+#: assets/js/build/sidebar.js:14
+msgid "Could not tell which block this is about. Use “Show on page” instead."
+msgstr "Bunun hangi blokla ilgili olduğu anlaşılamadı. Bunun yerine “Sayfada göster”i kullanın."
+
+#: assets/js/build/sidebar.js:14
+msgid "Go to block"
+msgstr "Bloğa git"
+
+#: assets/js/build/sidebar.js:14
+msgid "Added to the block’s notes. Save the post to keep it there."
+msgstr "Bloğun notlarına eklendi. Kalıcı olması için yazıyı kaydedin."
+
+#: assets/js/build/sidebar.js:14
+msgid "Could not add the note."
+msgstr "Not eklenemedi."
+
+#: assets/js/build/sidebar.js:14
+msgid "Add to block notes"
+msgstr "Blok notlarına ekle"
 
 #: assets/js/build/sidebar.js:14
 msgid "Use this text"
